@@ -9,11 +9,14 @@
     "build": "electron-builder",
     "release": "electron-builder --win --x64 --publish always"
   },
+  "author": "TeeWee",
   "build": {
     "appId": "com.teewee.factory",
     "productName": "TeeWee Factory",
+    "electronDist": "./node_modules/electron/dist",
     "win": {
-      "target": ["nsis", "portable"]
+      "target": ["nsis", "portable"],
+      "signAndEditExecutable": false
     },
     "nsis": {
       "oneClick": false,
