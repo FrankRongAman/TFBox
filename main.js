@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog } = require('electron')
 const path = require('path')
 const ffmpeg = require('fluent-ffmpeg')
 const fs = require('fs')
+const { execFile } = require('child_process')
 const { autoUpdater } = require('electron-updater')
 
 // FFmpeg 路径
@@ -26,21 +27,27 @@ function safeSend(channel, data) {
   }
 }
 
-// TempConfig 目录（软件所在目录下的 TempConfig 文件夹）
-function getTempConfigDir() {
-  // 开发阶段: 项目根目录; 打包后: exe 所在目录
-  const base = app.isPackaged
-    ? path.dirname(app.getPath('exe'))
-    : __dirname;
-  return path.join(base, 'TempConfig');
+const REG_ROOT = 'HKCU\\Software\\TeeWeeFactory'
+
+// 注册表读取 helper
+function regRead(valueName) {
+  return new Promise((resolve) => {
+    execFile('reg', ['query', REG_ROOT, '/v', valueName], (err, stdout) => {
+      if (err) return resolve(null)
+      // 输出格式: ...\r\n    ValueName    REG_SZ    ValueData\r\n
+      const m = stdout.match(/REG_\w+\s+(.+)/)
+      resolve(m ? m[1].trim() : null)
+    })
+  })
 }
-function getTempConfigPath() {
-  return path.join(getTempConfigDir(), 'config.json');
-}
-function ensureTempConfigDir() {
-  const dir = getTempConfigDir();
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  return dir;
+
+// 注册表写入 helper
+function regWrite(valueName, data) {
+  return new Promise((resolve) => {
+    execFile('reg', ['add', REG_ROOT, '/v', valueName, '/d', data, '/f'], (err) => {
+      resolve(!err)
+    })
+  })
 }
 
 // 自动更新配置
@@ -214,17 +221,13 @@ ipcMain.handle('ffmpeg-convert', async (event, task) => {
 //  TempConfig 配置持久化
 // ==============================================
 ipcMain.handle('read-temp-config', async () => {
-  const cfgPath = getTempConfigPath();
-  try {
-    if (fs.existsSync(cfgPath)) {
-      return JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
-    }
-  } catch (e) { /* ignore corrupt file */ }
-  return {};
+  const val = await regRead('ExportPath');
+  return val ? { exportPath: val } : {};
 });
 ipcMain.handle('write-temp-config', async (event, data) => {
-  ensureTempConfigDir();
-  fs.writeFileSync(getTempConfigPath(), JSON.stringify(data, null, 2), 'utf-8');
+  if (data && data.exportPath) {
+    await regWrite('ExportPath', data.exportPath);
+  }
   return true;
 });
 
