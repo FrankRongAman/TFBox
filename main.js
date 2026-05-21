@@ -27,24 +27,32 @@ function safeSend(channel, data) {
   }
 }
 
+const REG_ROOT_PS = 'HKCU:\\Software\\TeeWeeFactory'
 const REG_ROOT = 'HKCU\\Software\\TeeWeeFactory'
 
-// 注册表读取 helper
+// 注册表读取 helper (用 PowerShell 确保 Unicode 路径正确)
 function regRead(valueName) {
   return new Promise((resolve) => {
-    execFile('reg', ['query', REG_ROOT, '/v', valueName], (err, stdout) => {
+    execFile('powershell', [
+      '-NoProfile',
+      '-Command',
+      `& { try { (Get-ItemProperty -Path '${REG_ROOT_PS}' -Name '${valueName}').${valueName} } catch { } }`
+    ], { encoding: 'utf8' }, (err, stdout) => {
       if (err) return resolve(null)
-      // 输出格式: ...\r\n    ValueName    REG_SZ    ValueData\r\n
-      const m = stdout.match(/REG_\w+\s+(.+)/)
-      resolve(m ? m[1].trim() : null)
+      resolve(stdout.trim() || null)
     })
   })
 }
 
-// 注册表写入 helper
+// 注册表写入 helper (用 PowerShell 确保 Unicode 路径正确)
 function regWrite(valueName, data) {
   return new Promise((resolve) => {
-    execFile('reg', ['add', REG_ROOT, '/v', valueName, '/d', data, '/f'], (err) => {
+    const escaped = data.replace(/'/g, "''")
+    execFile('powershell', [
+      '-NoProfile',
+      '-Command',
+      `& { New-Item -Path '${REG_ROOT_PS}' -Force | Out-Null; Set-ItemProperty -Path '${REG_ROOT_PS}' -Name '${valueName}' -Value '${escaped}' }`
+    ], (err) => {
       resolve(!err)
     })
   })
