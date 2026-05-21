@@ -12,6 +12,19 @@ ffmpeg.setFfmpegPath(ffmpegPath)
 
 let mainWindow
 let currentFFmpeg = null
+let isQuitting = false
+
+// 安全发送 IPC 消息，防止窗口销毁后报错
+function safeSend(channel, data) {
+  if (isQuitting) return;
+  if (!mainWindow) return;
+  try {
+    if (!mainWindow.webContents || mainWindow.webContents.isDestroyed()) return;
+    mainWindow.webContents.send(channel, data);
+  } catch (e) {
+    // 忽略发送错误
+  }
+}
 
 // TempConfig 目录（软件所在目录下的 TempConfig 文件夹）
 function getTempConfigDir() {
@@ -57,8 +70,10 @@ function createWindow() {
   // 关闭窗口时终止 FFmpeg 进程
   mainWindow.on('close', (e) => {
     e.preventDefault()
+    isQuitting = true
     if (currentFFmpeg) {
       try { currentFFmpeg.kill() } catch {}
+      currentFFmpeg = null
     }
     mainWindow.destroy()
   })
@@ -85,10 +100,10 @@ app.on('window-all-closed', () => {
 //  自动更新事件
 // ==============================================
 autoUpdater.on('checking-for-update', () => {
-  mainWindow?.webContents.send('update-status', { status: 'checking' });
+  safeSend('update-status', { status: 'checking' });
 });
 autoUpdater.on('update-available', (info) => {
-  mainWindow?.webContents.send('update-status', {
+  safeSend('update-status', {
     status: 'available',
     version: info.version,
     releaseDate: info.releaseDate,
@@ -96,10 +111,10 @@ autoUpdater.on('update-available', (info) => {
   });
 });
 autoUpdater.on('update-not-available', () => {
-  mainWindow?.webContents.send('update-status', { status: 'not-available' });
+  safeSend('update-status', { status: 'not-available' });
 });
 autoUpdater.on('download-progress', (progress) => {
-  mainWindow?.webContents.send('update-status', {
+  safeSend('update-status', {
     status: 'downloading',
     percent: Math.round(progress.percent),
     bytesPerSecond: progress.bytesPerSecond,
@@ -108,10 +123,10 @@ autoUpdater.on('download-progress', (progress) => {
   });
 });
 autoUpdater.on('update-downloaded', () => {
-  mainWindow?.webContents.send('update-status', { status: 'downloaded' });
+  safeSend('update-status', { status: 'downloaded' });
 });
 autoUpdater.on('error', (err) => {
-  mainWindow?.webContents.send('update-status', { status: 'error', message: err.message });
+  safeSend('update-status', { status: 'error', message: err.message });
 });
 
 // 前端触发的检查更新
@@ -175,7 +190,7 @@ ipcMain.handle('ffmpeg-convert', async (event, task) => {
 
     currentFFmpeg = cmd;
     cmd.on("progress", (progress) => {
-      mainWindow?.webContents.send("convert-progress", {
+      safeSend("convert-progress", {
         taskId: task.taskId,
         percent: progress.percent || 0
       });
@@ -254,7 +269,7 @@ ipcMain.handle('ffmpeg-watermark-convert', async (event, task) => {
 
     currentFFmpeg = cmd;
     cmd.on("progress", (progress) => {
-      mainWindow?.webContents.send("convert-progress", {
+      safeSend("convert-progress", {
         taskId: taskId,
         percent: progress.percent || 0
       });
