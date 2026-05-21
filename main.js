@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron')
+const { app, BrowserWindow, ipcMain, dialog, globalShortcut } = require('electron')
 const path = require('path')
 const ffmpeg = require('fluent-ffmpeg')
 const fs = require('fs')
@@ -104,11 +104,18 @@ ipcMain.on('close-window', () => {
 
 app.whenReady().then(() => {
   createWindow();
+  // 注册 Shift+F5 恢复系统鼠标
+  globalShortcut.register('Shift+F5', () => {
+    safeSend('restore-cursor');
+  });
   // 延迟几秒再检查更新，让窗口先渲染
   setTimeout(() => autoUpdater.checkForUpdates(), 5000);
 });
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
+})
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
 })
 
 // ==============================================
@@ -340,4 +347,36 @@ ipcMain.handle('select-video-files', async () => {
     ]
   });
   return filePaths || [];
+});
+
+// ==============================================
+//  金手指：ClickPack 目录读取
+// ==============================================
+ipcMain.handle('read-clickpack-frames', async (event, dirPath) => {
+  try {
+    const files = fs.readdirSync(dirPath)
+      .filter(f => f.toLowerCase().endsWith('.png'))
+      .sort((a, b) => {
+        const na = parseInt(a.replace(/\D/g, '')) || 0;
+        const nb = parseInt(b.replace(/\D/g, '')) || 0;
+        return na - nb;
+      })
+      .map(name => {
+        const buf = fs.readFileSync(path.join(dirPath, name));
+        return { name, dataUrl: `data:image/png;base64,${buf.toString('base64')}` };
+      });
+    return files;
+  } catch {
+    return [];
+  }
+});
+
+ipcMain.handle('read-clickpack-config', async (event, dirPath) => {
+  try {
+    const configPath = path.join(dirPath, 'config.json');
+    if (!fs.existsSync(configPath)) return null;
+    return JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+  } catch {
+    return null;
+  }
 });

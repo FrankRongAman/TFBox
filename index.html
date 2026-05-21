@@ -7,7 +7,7 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome 图标库 -->
-    <link class="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- JSZip 用于打包导出文件夹 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <script>
@@ -96,16 +96,24 @@
         
         /* 进度条、滑动条美化 */
         input[type=range] { -webkit-appearance: none; background: #1e293b; height: 5px; border-radius: 6px; }
-        input[type=range]::-webkit-slider-thumb { 
-            -webkit-appearance: none; 
-            height: 16px; 
-            width: 16px; 
-            border-radius: 50%; 
-            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); 
-            cursor: pointer; 
-            border: 2px solid #1e293b; 
-            box-shadow: 0 0 8px rgba(139, 92, 246, 0.5); 
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            cursor: ew-resize;
+            border: 2px solid #1e293b;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.6);
+            transition: transform 0.15s ease;
         }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.25);
+        }
+        /* 指针叠加层活跃时，滑块/按钮仍显示正常鼠标 */
+        body.cursor-hidden input[type="range"] { cursor: ew-resize !important; }
+        body.cursor-hidden button { cursor: pointer !important; }
+        body.cursor-hidden { cursor: none !important; }
         
         .progress-fill { 
             height: 100%; 
@@ -115,7 +123,7 @@
         .btn-action { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
         .btn-action:hover { transform: translateY(-1px); }
 
-        /* 左侧项目栏中选中的视频项样式 */
+        /* 项目项样式 */
         .project-item { transition: all 0.2s ease; border: 1px solid rgba(255, 255, 255, 0.03); }
         .project-item.active {
             background: rgba(59, 130, 246, 0.15);
@@ -172,7 +180,7 @@
             <button class="tab-btn px-6 py-2.5 rounded-xl text-sm font-bold text-slate-400" data-tab="cursor">🖱️ 金手指</button>
         </div>
 
-        <!-- ================= 面板 1：三版导出面板 (布局完美与水印区对齐) ================= -->
+        <!-- ================= 面板 1：三版导出面板 ================= -->
         <div id="panel-export" class="panel active">
             <div class="glass-card rounded-[28px] p-6 shadow-2xl mb-8 border border-slate-800/80">
                 
@@ -284,7 +292,7 @@
                 <div class="mt-6 bg-slate-900/30 p-5 rounded-2xl border border-slate-800/60 space-y-6">
                     <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                         <div class="flex items-center gap-2">
-                            <span class="text-sm font-bold text-slate-300">⚙️ 转换渲染设置</span>
+                            <span class="text-sm font-bold text-slate-300">⚙️ 渲染设置</span>
                             <span class="text-[10px] text-slate-500">（自定义背景、偏移及预设管理）</span>
                         </div>
                         <div class="flex items-center gap-3">
@@ -304,7 +312,7 @@
                             <div class="space-y-2 pt-2">
                                 <div class="flex justify-between items-center">
                                     <span class="text-[10px] font-bold text-slate-500 uppercase">模糊强度</span>
-                                    <input type="number" id="globalBlurNum" class="w-16 bg-slate-950 border border-slate-800 rounded text-[11px] font-mono p-1 text-center text-blue-400 focus:outline-none animate-pulse" min="0" max="100" value="25">
+                                    <input type="number" id="globalBlurNum" class="w-16 bg-slate-950 border border-slate-800 rounded text-[11px] font-mono p-1 text-center text-blue-400 focus:outline-none" min="0" max="100" value="25">
                                 </div>
                                 <input type="range" id="globalBlurRange" min="0" max="100" value="25" class="w-full">
                             </div>
@@ -508,39 +516,40 @@
 
         <!-- ================= 面板 3：金手指（鼠标指针生成器）面板 ================= -->
         <div id="panel-cursor" class="panel">
-            <!-- 顶栏状态与工作区同步管理器 -->
-            <div class="glass-card rounded-2xl p-4 mb-6 border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
-                <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/30 shrink-0">
-                        <i class="fa-solid fa-arrow-pointer text-white text-base"></i>
-                    </div>
-                    <div>
-                        <h2 class="font-bold text-slate-100 tracking-wide text-sm flex items-center gap-2">
-                            Mouse Cursor Studio
-                            <span class="text-[10px] bg-indigo-500/20 text-indigo-400 px-2 py-0.5 rounded border border-indigo-500/30 font-mono">ClickPack Sync</span>
-                        </h2>
-                        <p class="text-xs text-slate-400 mt-0.5">本地三态鼠标生成器：同步并自动读取本地 ClickPack 文件夹</p>
-                    </div>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-3">
-                    <div id="workspace-status" class="flex items-center space-x-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 text-xs">
-                        <span id="workspace-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
-                        <span id="workspace-text" class="text-slate-300">未连接本地工作区</span>
-                    </div>
-                    <button id="btn-connect-workspace" onclick="connectLocalWorkspace()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-2 rounded-lg transition text-xs flex items-center gap-1.5">
-                        <i class="fa-regular fa-folder-open"></i>选择工作区文件夹
-                    </button>
-                    <button onclick="clearAllDataPrompt()" class="bg-red-950/40 text-red-400 hover:bg-red-900/40 border border-red-800/40 px-3 py-2 rounded-lg transition text-[11px] font-bold">
-                        <i class="fa-solid fa-rotate mr-1"></i>重置工作区
-                    </button>
-                </div>
-            </div>
-
-            <!-- 主工作台：预览画布 与 右侧配置 -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
-                <!-- 左：中央循环预览监视器 (8/12 width) -->
-                <div class="lg:col-span-8 bg-slate-950/40 p-5 rounded-[28px] border border-slate-800/60 flex flex-col justify-between h-[480px]">
+                
+                <!-- 3.1 左侧：三态指针方案管理列表 (4/12 width) -->
+                <div class="lg:col-span-4 bg-slate-950/40 p-5 rounded-[28px] border border-slate-800/60 flex flex-col h-[520px]">
+                    <div class="bg-slate-900/50 p-3.5 rounded-xl border border-slate-800/60 space-y-2 mb-4">
+                        <span class="block text-[11px] font-bold text-indigo-400 uppercase tracking-wider">🌟 交互预览及改名</span>
+                        <input type="text" id="cfg-name-input" oninput="updateActiveConfigName(this.value)" 
+                               class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 font-semibold transition"
+                               placeholder="请输入方案名称">
+                    </div>
+
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-sm font-bold text-slate-300 tracking-wider">📁 指针方案列表</span>
+                        <button onclick="createNewConfig()" class="text-[11px] bg-indigo-950/80 text-indigo-400 px-3 py-1 rounded-lg border border-indigo-500/20 font-bold hover:bg-indigo-900/40 transition">
+                            <i class="fa-solid fa-plus mr-1"></i>新建
+                        </button>
+                    </div>
+
+                    <!-- 方案列表容器 -->
+                    <div id="cursorSchemeList" class="flex-1 overflow-y-auto space-y-2 pr-1 mb-4">
+                        <!-- 动态加载方案项 -->
+                    </div>
+
+                    <!-- 一键整体方案下载与全盘清空 -->
+                    <div class="pt-4 border-t border-slate-900 space-y-2">
+                        <button onclick="exportSchemeZip()" class="w-full bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-200 hover:text-white py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-file-zipper text-indigo-400"></i>
+                            <span>打包下载方案 ZIP</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3.2 中间：中央循环预览监视器 (5/12 width) -->
+                <div class="lg:col-span-5 bg-slate-950/40 p-5 rounded-[28px] border border-slate-800/60 flex flex-col justify-between h-[520px]">
                     <div class="flex items-center justify-between pb-3 mb-2 border-b border-slate-900">
                         <span class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-2">
                             <i class="fa-solid fa-circle text-[8px] text-indigo-500 animate-pulse"></i> 状态循环预览
@@ -551,8 +560,11 @@
                         </div>
                     </div>
 
-                    <!-- 主播放视窗 -->
-                    <div class="flex-1 relative flex items-center justify-center overflow-hidden bg-slate-950 rounded-2xl border border-slate-900/60 checkerboard-bg">
+                    <!-- 动态高频刷新 Canvas 动画测试环境 -->
+                    <div id="player-canvas-container" class="flex-1 relative flex items-center justify-center overflow-hidden bg-slate-950 rounded-2xl border border-slate-900/60 checkerboard-bg cursor-crosshair">
+                        <!-- 点击特效瞬发定位侦听 -->
+                        <div id="preview-click-dispatcher" class="absolute inset-0 z-30"></div>
+
                         <!-- 预加载蒙层 -->
                         <div id="canvas-loader" class="absolute inset-0 bg-slate-950/90 z-20 flex flex-col items-center justify-center space-y-4 hidden">
                             <div class="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
@@ -567,13 +579,13 @@
                             <div class="max-w-md">
                                 <h3 class="text-sm font-bold text-slate-200">当前状态未载入序列帧</h3>
                                 <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">
-                                    请在下方的【监视器】对应的状态模块中，拖入或点击导入一组序列 PNG 图标，系统将自动开始测试，并实时同步到 ClickPack。
+                                    请在下方的【方案模块】对应的状态卡片中，点击导入或拖入对应的 PNG 序列。
                                 </p>
                             </div>
                         </div>
 
                         <!-- 实际动画显示 Canvas -->
-                        <div id="player-canvas-container" class="w-full h-full relative flex items-center justify-center hidden">
+                        <div id="canvas-wrapper-parent" class="w-full h-full relative flex items-center justify-center hidden">
                             <div id="canvas-wrapper" class="relative flex items-center justify-center">
                                 <canvas id="animation-canvas" class="drop-shadow-lg pointer-events-none"></canvas>
                                 
@@ -594,112 +606,80 @@
                     </div>
                 </div>
 
-                <!-- 右：当前配置参数面板 (4/12 width) -->
-                <div class="lg:col-span-4 bg-slate-950/40 p-5 rounded-[28px] border border-slate-800/60 flex flex-col justify-between h-[480px] overflow-y-auto">
-                    <div class="space-y-5">
-                        <!-- 方案改名 -->
-                        <div class="bg-slate-900/50 p-3.5 rounded-xl border border-slate-800/60 space-y-2">
-                            <label class="block text-[10px] font-bold text-indigo-400 uppercase tracking-wider">方案改名</label>
-                            <div class="relative">
-                                <input type="text" id="cfg-name-input" oninput="updateActiveConfigName(this.value)" 
-                                       class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-3 pr-8 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 font-semibold transition"
-                                       placeholder="请输入方案名称">
-                                <div class="absolute right-2.5 top-2.5 text-slate-500 text-[10px]">
-                                    <i class="fa-solid fa-pen"></i>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 指针参数 -->
-                        <div class="space-y-4">
-                            <!-- 播放帧率 -->
-                            <div>
-                                <div class="flex justify-between items-center mb-1">
-                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">播放帧率 (FPS)</label>
-                                    <span id="fps-val" class="text-xs font-mono font-bold text-indigo-400">24 FPS</span>
-                                </div>
-                                <input type="range" id="fps-slider" min="1" max="60" value="24" oninput="updateActiveConfigFPS(this.value)"
-                                       class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
-                            </div>
-
-                            <!-- 鼠标点击热点 -->
-                            <div class="space-y-3">
-                                <div class="flex justify-between items-center">
-                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">鼠标逻辑热点 (Hotspot)</label>
-                                    <span class="text-[9px] text-slate-500">物理像素坐标点</span>
-                                </div>
-                                
-                                <div>
-                                    <div class="flex justify-between text-[11px] mb-1">
-                                        <span class="text-slate-400">Hotspot X (横轴)</span>
-                                        <span id="hotspot-x-val" class="text-indigo-400 font-mono font-bold">0 px</span>
-                                    </div>
-                                    <input type="range" id="hotspot-x-slider" min="0" max="128" value="0" oninput="updateHotspot('x', this.value)"
-                                           class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
-                                </div>
-
-                                <div>
-                                    <div class="flex justify-between text-[11px] mb-1">
-                                        <span class="text-slate-400">Hotspot Y (纵轴)</span>
-                                        <span id="hotspot-y-val" class="text-indigo-400 font-mono font-bold">0 px</span>
-                                    </div>
-                                    <input type="range" id="hotspot-y-slider" min="0" max="128" value="0" oninput="updateHotspot('y', this.value)"
-                                           class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
-                                </div>
-                            </div>
-
-                            <!-- 动画循环模式 -->
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">播放循环模式</label>
-                                <div class="flex rounded-lg bg-slate-900 p-1 border border-slate-800 text-[11px] w-full">
-                                    <button onclick="player.setLoopMode('once')" id="loop-btn-once" class="flex-1 py-1.5 rounded transition text-slate-400 font-medium hover:text-white">单次</button>
-                                    <button onclick="player.setLoopMode('loop')" id="loop-btn-loop" class="flex-1 py-1.5 rounded transition bg-indigo-600 text-white font-medium">循环</button>
-                                    <button onclick="player.setLoopMode('pingpong')" id="loop-btn-pingpong" class="flex-1 py-1.5 rounded transition text-slate-400 font-medium hover:text-white">往返</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 离线方案备份 -->
-                    <div class="pt-4 border-t border-slate-900 mt-4 space-y-2">
-                        <button onclick="exportSchemeZip()" class="w-full bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-200 hover:text-white py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                            <i class="fa-solid fa-file-zipper text-indigo-400"></i>
-                            <span>打包下载方案 ZIP</span>
-                        </button>
-                    </div>
+                <!-- 3.3 右侧：全局参数调控面板 (3/12 width) -->
+                <div class="lg:col-span-3 bg-slate-950/40 p-5 rounded-[28px] border border-slate-800/60 flex flex-col justify-between h-[520px]" id="global-params-panel">
+                    <!-- 统一渲染全局调控滑块参数 -->
                 </div>
+
             </div>
 
-            <!-- 底部：监视器状态组与并列导入管理 -->
-            <div class="glass-card rounded-[28px] p-6 border border-slate-800/80 flex flex-col shrink-0">
-                <div class="border-b border-slate-900 pb-3 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="flex flex-wrap items-center gap-4">
+            <!-- 3.4 下方：「方案模块」与「点击特效库」并列大区域 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- 左侧：3组并列序列帧导入模块组 (8/12 width) -->
+                <div class="lg:col-span-8 glass-card rounded-[28px] p-6 border border-slate-800/80 flex flex-col shrink-0">
+                    <div class="border-b border-slate-900 pb-3 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <span class="text-xs font-bold tracking-wider text-indigo-400 uppercase flex items-center gap-2">
-                            <i class="fa-solid fa-desktop text-xs"></i> 监视器 (Monitors)
+                            <i class="fa-solid fa-layer-group"></i> 方案模块 (Scheme States Configurations)
                         </span>
-                        <span class="text-slate-700 hidden sm:inline">|</span>
-                        
-                        <!-- 方案快捷管理切换 -->
-                        <div class="flex items-center space-x-2" id="bottom-presets-container">
-                            <span class="text-[11px] text-slate-400 font-semibold">当前方案：</span>
-                            <select id="config-selector" onchange="switchConfig(this.value)" class="bg-slate-900 border border-slate-800 text-xs text-slate-200 rounded px-2.5 py-1 focus:outline-none focus:border-indigo-500 font-medium cursor-pointer">
-                                <!-- 动态加载方案 -->
-                            </select>
-                            <button onclick="createNewConfig()" class="text-[11px] text-indigo-400 hover:text-indigo-300 ml-2 flex items-center gap-1 font-bold">
-                                <i class="fa-solid fa-plus text-[10px]"></i> 新建方案
-                            </button>
-                            <button onclick="deleteActiveConfig()" class="text-[11px] text-red-500 hover:text-red-400 ml-2 flex items-center gap-1 font-bold">
-                                <i class="fa-solid fa-trash-can text-[10px]"></i> 删除
-                            </button>
-                        </div>
+                        <span class="text-[10px] text-slate-500">点击卡片选中切换当前循环预览。直接拖动或上传 PNG 帧。</span>
                     </div>
-                    
-                    <span class="text-[10px] text-slate-500">点击选中对应的状态卡片，可在上方实时预览，支持在卡片内直接拖拽上传或点击导入。</span>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="monitor-groups-container">
+                        <!-- 动态生成序列帧导入视图 -->
+                    </div>
                 </div>
 
-                <!-- 3组并列帧组展示 -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="monitor-groups-container">
-                    <!-- 动态生成 Default, LeftClick, RightClick 三大并列板 -->
+                <!-- 右侧：点击特效库区域 (4/12 width) -->
+                <div class="lg:col-span-4 bg-slate-950/40 rounded-[28px] border border-slate-800/60 p-6 flex flex-col justify-between">
+                    <div class="space-y-4 flex-1 flex flex-col justify-between">
+                        <!-- 顶栏状态 (与全局参数调控面板保持一致的栏头) -->
+                        <div class="border-b border-slate-900 pb-2 flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                                <i class="fa-solid fa-wand-magic-sparkles text-indigo-400"></i> 点击特效库
+                            </span>
+                            <span class="text-[9px] bg-indigo-950/60 text-indigo-400 px-2 py-0.5 rounded font-mono font-bold uppercase tracking-wider">Effects Store</span>
+                        </div>
+
+                        <p class="text-[10px] text-slate-500 leading-relaxed">
+                            点击爆炸交互特效，演示点击时在对应位置渲染。支持多选上传 PNG 序列帧、MOV (透明) 或 MP4。
+                        </p>
+
+                        <!-- 点击特效微型预设库样式 -->
+                        <div class="bg-slate-900/40 border border-slate-800/60 rounded-xl p-3.5 space-y-3">
+                            <span class="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">预设特效方案</span>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="selectPresetFx('default')" id="fx-preset-default" class="fx-preset-btn py-2 px-3 text-left text-xs font-semibold rounded-lg border border-indigo-500/30 bg-indigo-950/20 text-indigo-300 hover:border-indigo-500/50 transition flex items-center justify-between">
+                                    <span>🔵 默认圆环</span>
+                                    <i class="fa-solid fa-circle-check text-[10px]"></i>
+                                </button>
+                                <button onclick="selectPresetFx('none')" id="fx-preset-none" class="fx-preset-btn py-2 px-3 text-left text-xs font-semibold rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-white hover:border-slate-700 transition flex items-center justify-between">
+                                    <span>🚫 无特效</span>
+                                    <i class="fa-solid fa-ban text-[10px] opacity-0"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 效果装载上传区 -->
+                        <div class="bg-slate-900/30 p-4 rounded-xl border border-slate-800/50 flex-1 flex flex-col justify-center space-y-4 my-2">
+                            <!-- 特效上传接收盒 -->
+                            <label class="flex flex-col items-center justify-center w-full py-4 border border-dashed border-slate-800 bg-slate-950/50 hover:bg-slate-950 rounded-xl cursor-pointer text-slate-400 hover:text-white transition group relative">
+                                <div class="text-center space-y-1">
+                                    <svg class="w-5 h-5 text-indigo-400 mx-auto group-hover:scale-110 transition duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" /></svg>
+                                    <span class="text-[11px] font-bold block">上传自定义特效</span>
+                                    <span class="text-[9px] text-slate-500 block">多选 PNG 帧 / 单个视频</span>
+                                </div>
+                                <input type="file" id="fxInput" accept="image/png,video/quicktime,video/mp4" multiple class="hidden">
+                            </label>
+
+                            <!-- 当前加载特效状态详情 -->
+                            <div class="bg-slate-950/60 border border-slate-900 p-2.5 rounded-lg flex items-center justify-between">
+                                <div>
+                                    <span class="text-[9px] text-slate-500 block uppercase">当前特效源</span>
+                                    <span id="fxStatusInfo" class="text-[10px] text-indigo-400 font-mono font-bold block truncate max-w-[180px] mt-0.5">默认圆环</span>
+                                </div>
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -715,9 +695,20 @@
     <input type="file" id="uploader-LeftClick" multiple accept="image/png" class="hidden" onchange="handleStateUpload('LeftClick', this.files)">
     <input type="file" id="uploader-RightClick" multiple accept="image/png" class="hidden" onchange="handleStateUpload('RightClick', this.files)">
 
-    <!-- 右下角悬浮：应用按钮 -->
-    <div class="fixed bottom-6 right-6 z-40 hidden" id="theaterModeFloatingBtn">
-        <button onclick="enterTheaterMode()" class="glow-btn bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105" title="点击启动全屏替换效果演示">
+    <!-- 右下角悬浮：全屏演示应用控制按钮区 -->
+    <div class="fixed bottom-6 right-6 z-40 hidden flex items-center gap-2" id="theaterModeFloatingBtn">
+        <!-- 窗口指针叠加切换按钮 -->
+        <button onclick="toggleCursorOverlay()" id="toggleOverlayBtn" class="bg-slate-900 border border-slate-800 hover:border-indigo-500/50 text-indigo-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105" title="在当前窗口启用自定义指针替代系统鼠标">
+            <i class="fa-solid fa-arrow-pointer text-sm"></i>
+            <span id="toggleOverlayBtnText" class="tracking-wider text-xs">应用指针</span>
+        </button>
+        <!-- 停止指针效果按钮 -->
+        <button onclick="exitTheaterMode()" id="stopTheaterBtn" class="bg-slate-900 border border-slate-800 hover:bg-slate-800 text-red-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105 opacity-50 cursor-not-allowed" disabled title="指针环境未启动">
+            <i class="fa-solid fa-circle-stop text-sm"></i>
+            <span class="tracking-wider text-xs">停止效果</span>
+        </button>
+        <!-- 应用与全屏演示效果按钮 -->
+        <button onclick="enterTheaterMode()" class="glow-btn bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105 animate-pulse" title="点击启动全屏演示沙盒">
             <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
             <span class="tracking-wider text-xs">应用指针效果</span>
         </button>
@@ -739,7 +730,10 @@
             </button>
         </div>
 
-        <div class="text-center space-y-4 max-w-lg pointer-events-none select-none">
+        <!-- 极简特效分发沙盒区 -->
+        <div id="theater-click-dispatcher" class="absolute inset-0 z-40"></div>
+
+        <div class="text-center space-y-4 max-w-lg pointer-events-none select-none z-10">
             <h2 class="text-3xl font-extrabold text-white tracking-wide font-mono">三态鼠标实时沙盒</h2>
             <p class="text-sm text-gray-400 leading-relaxed">您的实体指针已在此区域完全替换为动画！请在此面板中做任意移动、点击，以验证热点位置对准与帧率平滑度。</p>
             <div class="flex justify-center space-x-4 pt-4">
@@ -754,6 +748,9 @@
             <canvas id="theater-cursor-canvas" class="w-full h-full object-contain"></canvas>
         </div>
     </div>
+
+    <!-- 自定义指针叠加层画布 (窗口内替代系统鼠标) -->
+    <canvas id="cursor-overlay-canvas" class="fixed inset-0" style="display:none;z-index:9999;pointer-events:none;width:100vw;height:100vh;image-rendering:auto;"></canvas>
 
     <!-- 自定义通知浮窗 (取代 alert) -->
     <div id="toast-container" class="fixed top-6 left-1/2 transform -translate-x-1/2 z-50 flex flex-col space-y-2 pointer-events-none animate-bounce"></div>
@@ -773,34 +770,7 @@
         </div>
     </div>
 
-    <!-- 授权唤醒重连模态框 -->
-    <div id="auth-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[60] flex items-center justify-center hidden">
-        <div class="bg-gray-950 border border-gray-800 rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl text-center space-y-6">
-            <div class="w-16 h-16 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mx-auto shadow-inner shadow-indigo-500/10">
-                <i class="fa-solid fa-folder-tree text-3xl"></i>
-            </div>
-            <div class="space-y-2">
-                <h3 class="text-lg font-bold text-white">重新建立本地连接授权</h3>
-                <p class="text-xs text-gray-400 leading-relaxed">
-                    检测到您上次连接的工作区。由于浏览器的安全策略沙箱，每次重新打开此网页，都需要用户手动触发文件系统的授权恢复。
-                </p>
-            </div>
-            <div class="bg-gray-900/50 border border-gray-800/80 p-3 rounded-xl text-left font-mono text-[11px] text-gray-400 flex items-center space-x-2">
-                <i class="fa-solid fa-hashtag text-indigo-500"></i>
-                <span class="truncate">路径句柄缓存: <span id="auth-folder-name" class="text-indigo-400">/ClickPack</span></span>
-            </div>
-            <div class="flex flex-col space-y-2.5">
-                <button onclick="restoreWorkspacePermission()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs transition shadow-lg shadow-indigo-600/20">
-                    <i class="fa-solid fa-lock-open mr-1"></i> 授权恢复连接
-                </button>
-                <button onclick="skipAuthAndStart()" class="w-full bg-transparent hover:bg-gray-900 border border-gray-800 text-gray-400 hover:text-gray-200 py-2.5 rounded-xl text-xs transition">
-                    仅进入网页（使用本地内存）
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 主板模板 -->
+    <!-- 三版导出主板模板 -->
     <template id="config-template">
         <div class="space-y-6">
             <div class="flex items-center justify-between">
@@ -1043,7 +1013,7 @@
             };
         }
 
-        // 删除转换文件
+        // 删除转换 file
         function deleteExportProject(id) {
             const proj = exportProjectList.find(p => p.id === id);
             exportProjectList = exportProjectList.filter(p => p.id !== id);
@@ -1656,13 +1626,14 @@
             currentVideoInfo.innerText = "-";
         };
 
+
         // ==========================================
-        //         🖱️ 金手指（鼠标指针）逻辑处理板块
+        //         🖱️ 金手指（鼠标指针）重构逻辑处理板块
         // ==========================================
-        const DB_NAME = 'MouseCursorAnimatorDB_v3';
+        const DB_NAME = 'MouseCursorAnimatorDB_v4';
         const CONFIG_STORE = 'configurations';
         const FRAME_STORE = 'frames';
-        const WORKSPACE_STORE = 'workspace';
+        const EFFECT_STORE = 'effects'; // 特效保存专属 ObjectStore
         let localDB = null;
 
         function initIndexedDB() {
@@ -1684,8 +1655,8 @@
                     if (!db.objectStoreNames.contains(FRAME_STORE)) {
                         db.createObjectStore(FRAME_STORE, { keyPath: 'frameId' });
                     }
-                    if (!db.objectStoreNames.contains(WORKSPACE_STORE)) {
-                        db.createObjectStore(WORKSPACE_STORE, { keyPath: 'id' });
+                    if (!db.objectStoreNames.contains(EFFECT_STORE)) {
+                        db.createObjectStore(EFFECT_STORE, { keyPath: 'id' });
                     }
                 };
             });
@@ -1711,8 +1682,9 @@
             },
             async deleteConfig(id) {
                 return new Promise((resolve) => {
-                    const tx = localDB.transaction([CONFIG_STORE, FRAME_STORE], 'readwrite');
+                    const tx = localDB.transaction([CONFIG_STORE, FRAME_STORE, EFFECT_STORE], 'readwrite');
                     tx.objectStore(CONFIG_STORE).delete(id);
+                    tx.objectStore(EFFECT_STORE).delete(id);
                     
                     const frameStore = tx.objectStore(FRAME_STORE);
                     const request = frameStore.openCursor();
@@ -1778,240 +1750,41 @@
                     tx.onerror = (err) => reject(err);
                 });
             },
+            // 获取特定方案绑定的点击特效
+            async getEffectForConfig(configId) {
+                return new Promise((resolve) => {
+                    const tx = localDB.transaction(EFFECT_STORE, 'readonly');
+                    const store = tx.objectStore(EFFECT_STORE);
+                    const request = store.get(configId);
+                    request.onsuccess = () => resolve(request.result || null);
+                    request.onerror = () => resolve(null);
+                });
+            },
+            async saveEffectForConfig(configId, effectData) {
+                return new Promise((resolve) => {
+                    const tx = localDB.transaction(EFFECT_STORE, 'readwrite');
+                    const store = tx.objectStore(EFFECT_STORE);
+                    store.put({ id: configId, ...effectData });
+                    tx.oncomplete = () => resolve(true);
+                });
+            },
             async clearAll() {
                 return new Promise((resolve) => {
-                    const tx = localDB.transaction([CONFIG_STORE, FRAME_STORE, WORKSPACE_STORE], 'readwrite');
+                    const tx = localDB.transaction([CONFIG_STORE, FRAME_STORE, EFFECT_STORE], 'readwrite');
                     tx.objectStore(CONFIG_STORE).clear();
                     tx.objectStore(FRAME_STORE).clear();
-                    tx.objectStore(WORKSPACE_STORE).clear();
+                    tx.objectStore(EFFECT_STORE).clear();
                     tx.oncomplete = () => resolve(true);
-                });
-            },
-            async saveWorkspaceHandle(handle) {
-                return new Promise((resolve) => {
-                    const tx = localDB.transaction(WORKSPACE_STORE, 'readwrite');
-                    tx.objectStore(WORKSPACE_STORE).put({ id: 'active_workspace', handle });
-                    tx.oncomplete = () => resolve(true);
-                });
-            },
-            async getWorkspaceHandle() {
-                return new Promise((resolve) => {
-                    const tx = localDB.transaction(WORKSPACE_STORE, 'readonly');
-                    const store = tx.objectStore(WORKSPACE_STORE);
-                    const request = store.get('active_workspace');
-                    request.onsuccess = () => resolve(request.result?.handle || null);
-                    request.onerror = () => resolve(null);
                 });
             }
         };
-
-        let localDirHandle = null;
-
-        async function verifyPermission(fileHandle, readWrite) {
-            const options = {};
-            if (readWrite) options.mode = 'readwrite';
-            if ((await fileHandle.queryPermission(options)) === 'granted') return true;
-            if ((await fileHandle.requestPermission(options)) === 'granted') return true;
-            return false;
-        }
-
-        async function connectLocalWorkspace() {
-            if (!window.showDirectoryPicker) {
-                showToast('当前浏览器不支持文件读写 API，请使用 ZIP 下载。', 'error');
-                return;
-            }
-            try {
-                const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
-                if (await verifyPermission(handle, true)) {
-                    localDirHandle = handle;
-                    await dbService.saveWorkspaceHandle(handle);
-                    showToast('已成功连接本地工作区！', 'success');
-                    
-                    updateWorkspaceUIState(true, handle.name);
-                    await scanAndImportClickPack();
-                }
-            } catch (err) {
-                console.error(err);
-                showToast('已取消连接本地工作区。', 'error');
-            }
-        }
-
-        function updateWorkspaceUIState(isConnected, folderName = '') {
-            const dot = document.getElementById('workspace-dot');
-            const text = document.getElementById('workspace-text');
-            const btn = document.getElementById('btn-connect-workspace');
-
-            if (isConnected) {
-                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
-                text.innerText = `ClickPack: /${folderName}`;
-                btn.innerHTML = `<i class="fa-solid fa-sync"></i>重新连接本地`;
-                btn.className = "bg-slate-800 hover:bg-slate-700 text-gray-200 hover:text-white font-medium px-3.5 py-1.5 rounded-lg transition text-xs flex items-center gap-1.5 border border-slate-700";
-            } else {
-                dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse";
-                text.innerText = "未连接本地工作区";
-                btn.innerHTML = `<i class="fa-regular fa-folder-open"></i>选择工作区文件夹`;
-                btn.className = "bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-3.5 py-1.5 rounded-lg transition text-xs flex items-center gap-1.5";
-            }
-        }
-
-        async function syncConfigToLocalFileSystem(config) {
-            if (!localDirHandle) return;
-            try {
-                const clickPackHandle = await localDirHandle.getDirectoryHandle('ClickPack', { create: true });
-                const schemeDirHandle = await clickPackHandle.getDirectoryHandle(config.name, { create: true });
-                
-                const states = ['Default', 'LeftClick', 'RightClick'];
-                const metadata = {
-                    schemeName: config.name,
-                    Default: { ...config.states.Default, frameCount: 0 },
-                    LeftClick: { ...config.states.LeftClick, frameCount: 0 },
-                    RightClick: { ...config.states.RightClick, frameCount: 0 }
-                };
-
-                for (const state of states) {
-                    const stateDirHandle = await schemeDirHandle.getDirectoryHandle(state, { create: true });
-                    const frames = await dbService.getFramesForConfigState(config.id, state);
-                    metadata[state].frameCount = frames.length;
-
-                    for await (const entry of stateDirHandle.values()) {
-                        if (entry.kind === 'file') {
-                            await stateDirHandle.removeEntry(entry.name);
-                        }
-                    }
-
-                    for (let i = 0; i < frames.length; i++) {
-                        const fileHandle = await stateDirHandle.getFileHandle(`${i}.png`, { create: true });
-                        const writable = await fileHandle.createWritable();
-                        await writable.write(frames[i].blob);
-                        await writable.close();
-                    }
-                }
-
-                const configJsonHandle = await schemeDirHandle.getFileHandle('config.json', { create: true });
-                const configWritable = await configJsonHandle.createWritable();
-                const jsonStr = JSON.stringify(metadata, null, 4);
-                await configWritable.write(new Blob([jsonStr], { type: 'application/json' }));
-                await configWritable.close();
-            } catch (e) {
-                console.error('自动回写磁盘失败: ', e);
-            }
-        }
-
-        async function renameLocalSchemeFolder(oldName, newName) {
-            if (!localDirHandle || oldName === newName) return;
-            try {
-                const clickPackHandle = await localDirHandle.getDirectoryHandle('ClickPack', { create: true });
-                const oldDirHandle = await clickPackHandle.getDirectoryHandle(oldName).catch(() => null);
-                if (oldDirHandle) {
-                    await clickPackHandle.removeEntry(oldName, { recursive: true });
-                }
-                const activeCfg = getActiveConfig();
-                if (activeCfg) {
-                    await syncConfigToLocalFileSystem(activeCfg);
-                }
-            } catch (err) {
-                console.error(err);
-            }
-        }
-
-        async function scanAndImportClickPack() {
-            if (!localDirHandle) return;
-            try {
-                const clickPackHandle = await localDirHandle.getDirectoryHandle('ClickPack', { create: true });
-                let importedConfigsCount = 0;
-                const newConfigs = [];
-                
-                for await (const entry of clickPackHandle.values()) {
-                    if (entry.kind === 'directory') {
-                        const schemeName = entry.name;
-                        const schemeDirHandle = entry;
-
-                        const newConfigId = 'cfg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
-                        const schemeCfg = {
-                            id: newConfigId,
-                            name: schemeName,
-                            activeState: 'Default',
-                            states: {
-                                Default: { fps: 24, loopMode: 'loop', hotspotX: 0, hotspotY: 0 },
-                                LeftClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 },
-                                RightClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 }
-                            }
-                        };
-
-                        try {
-                            const configFileHandle = await schemeDirHandle.getFileHandle('config.json');
-                            const file = await configFileHandle.getFile();
-                            const text = await file.text();
-                            const meta = JSON.parse(text);
-                            
-                            ['Default', 'LeftClick', 'RightClick'].forEach(st => {
-                                if (meta[st]) {
-                                    schemeCfg.states[st].fps = meta[st].fps || 24;
-                                    schemeCfg.states[st].loopMode = meta[st].loopMode || 'loop';
-                                    schemeCfg.states[st].hotspotX = meta[st].hotspotX || 0;
-                                    schemeCfg.states[st].hotspotY = meta[st].hotspotY || 0;
-                                }
-                            });
-                        } catch (e) {
-                            console.log(`无可用 config.json，载入默认。`);
-                        }
-
-                        newConfigs.push(schemeCfg);
-                        await dbService.saveConfig(schemeCfg);
-
-                        const states = ['Default', 'LeftClick', 'RightClick'];
-                        for (const state of states) {
-                            try {
-                                const stateDirHandle = await schemeDirHandle.getDirectoryHandle(state);
-                                const fileEntries = [];
-                                
-                                for await (const fileEntry of stateDirHandle.values()) {
-                                    if (fileEntry.kind === 'file' && fileEntry.name.endsWith('.png')) {
-                                        fileEntries.push(fileEntry);
-                                    }
-                                }
-
-                                const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
-                                fileEntries.sort((a, b) => collator.compare(a.name, b.name));
-
-                                const framesToSave = [];
-                                for (const fEntry of fileEntries) {
-                                    const file = await fEntry.getFile();
-                                    framesToSave.push({ name: fEntry.name, blob: file });
-                                }
-
-                                await dbService.saveFramesForConfigState(newConfigId, state, framesToSave);
-                            } catch (errState) {
-                                console.log(`[${state}] 文件夹未发现:`, errState);
-                            }
-                        }
-
-                        importedConfigsCount++;
-                    }
-                }
-
-                if (importedConfigsCount > 0) {
-                    AppState.configs = newConfigs;
-                    AppState.activeConfigId = newConfigs[0].id;
-                    AppState.activeStateTab = 'Default';
-                    
-                    renderConfigSelector();
-                    await loadActiveConfigDetails();
-                    showToast(`完美同步 ClickPack! 成功载入 ${importedConfigsCount} 个本地方案。`, 'success');
-                } else {
-                    showToast('ClickPack 目录为空，已自动拉起本地初始化空目录环境。', 'success');
-                }
-            } catch (err) {
-                console.error(err);
-                showToast('扫瞄并同步本地方案失败，工作区可能已经损坏。', 'error');
-            }
-        }
 
         const AppState = {
             configs: [],
             activeConfigId: null,
             activeStateTab: 'Default', 
             loadedFrames: [], 
+            loadedEffect: { type: 'preset', value: 'default', name: '默认圆环' } // 当前加载的点击动画特效
         };
 
         function getActiveConfig() {
@@ -2021,14 +1794,20 @@
         function getActiveStateConfig() {
             const cfg = getActiveConfig();
             if (!cfg) return null;
-            if (!cfg.states) {
-                cfg.states = {
-                    Default: { fps: 24, loopMode: 'loop', hotspotX: 0, hotspotY: 0 },
-                    LeftClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 },
-                    RightClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 }
-                };
+            if (cfg.fps === undefined) {
+                cfg.fps = cfg.states?.Default?.fps !== undefined ? cfg.states.Default.fps : 24;
+                cfg.loopMode = cfg.states?.Default?.loopMode !== undefined ? cfg.states.Default.loopMode : 'loop';
+                cfg.hotspotX = cfg.states?.Default?.hotspotX !== undefined ? cfg.states.Default.hotspotX : 0;
+                cfg.hotspotY = cfg.states?.Default?.hotspotY !== undefined ? cfg.states.Default.hotspotY : 0;
+                cfg.scale = cfg.states?.Default?.scale !== undefined ? cfg.states.Default.scale : 1;
             }
-            return cfg.states[AppState.activeStateTab];
+            return {
+                fps: cfg.fps,
+                loopMode: cfg.loopMode,
+                hotspotX: cfg.hotspotX,
+                hotspotY: cfg.hotspotY,
+                scale: cfg.scale !== undefined ? cfg.scale : 1
+            };
         }
 
         function naturalSortFiles(filesArray) {
@@ -2036,6 +1815,238 @@
             return filesArray.sort((a, b) => collator.compare(a.name, b.name));
         }
 
+        // ==========================================
+        //  🎨 点击效果播放管理器 (即时渲染动画特效)
+        // ==========================================
+        class ClickEffectPlayer {
+            constructor() {
+                this.container = document.getElementById('player-canvas-container');
+                this.thContainer = document.getElementById('theater-overlay');
+                this.bindEvents();
+            }
+
+            bindEvents() {
+                // 中央动画框点击发射器
+                const previewDispatcher = document.getElementById('preview-click-dispatcher');
+                previewDispatcher.addEventListener('click', (e) => {
+                    const rect = previewDispatcher.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    this.triggerEffect(x, y, previewDispatcher);
+                });
+
+                // 演示沙盒全屏点击侦听
+                const thDispatcher = document.getElementById('theater-click-dispatcher');
+                thDispatcher.addEventListener('mousedown', (e) => {
+                    this.triggerEffect(e.clientX, e.clientY, thDispatcher);
+                });
+            }
+
+            async triggerEffect(clientX, clientY, parentEl) {
+                // 如果是无（空特效），直接不生成
+                if (!AppState.loadedEffect || AppState.loadedEffect.value === 'none') {
+                    return;
+                }
+
+                // 默认圆环特效
+                if (AppState.loadedEffect.value === 'default') {
+                    this.createDefaultRingEffect(clientX, clientY, parentEl);
+                    return;
+                }
+
+                const fx = AppState.loadedEffect;
+                if (fx.type === 'video') {
+                    this.createVideoEffect(clientX, clientY, fx.blob, parentEl);
+                } else if (fx.type === 'frames' && fx.frames && fx.frames.length > 0) {
+                    this.createFramesEffect(clientX, clientY, fx.frames, parentEl);
+                }
+            }
+
+            createDefaultRingEffect(x, y, parentEl) {
+                const ring = document.createElement('div');
+                ring.className = 'absolute pointer-events-none rounded-full border-2 border-indigo-500/80 -translate-x-1/2 -translate-y-1/2 z-50';
+                ring.style.left = `${x}px`;
+                ring.style.top = `${y}px`;
+                ring.style.width = '10px';
+                ring.style.height = '10px';
+                ring.style.transition = 'all 0.5s cubic-bezier(0.1, 0.8, 0.3, 1)';
+                parentEl.appendChild(ring);
+
+                requestAnimationFrame(() => {
+                    ring.style.width = '70px';
+                    ring.style.height = '70px';
+                    ring.style.opacity = '0';
+                });
+
+                setTimeout(() => ring.remove(), 600);
+            }
+
+            createVideoEffect(x, y, blob, parentEl) {
+                const video = document.createElement('video');
+                video.src = URL.createObjectURL(blob);
+                video.autoplay = true;
+                video.muted = true;
+                video.className = 'absolute pointer-events-none -translate-x-1/2 -translate-y-1/2 z-50';
+                video.style.left = `${x}px`;
+                video.style.top = `${y}px`;
+                video.style.width = '120px';
+                video.style.height = '120px';
+                video.style.mixBlendMode = 'screen';
+                parentEl.appendChild(video);
+
+                video.onended = () => {
+                    URL.revokeObjectURL(video.src);
+                    video.remove();
+                };
+                
+                // 异常保底销毁
+                setTimeout(() => {
+                    if (video.parentNode) {
+                        URL.revokeObjectURL(video.src);
+                        video.remove();
+                    }
+                }, 5000);
+            }
+
+            async createFramesEffect(x, y, frames, parentEl) {
+                const canvas = document.createElement('canvas');
+                canvas.className = 'absolute pointer-events-none -translate-x-1/2 -translate-y-1/2 z-50';
+                canvas.style.left = `${x}px`;
+                canvas.style.top = `${y}px`;
+                parentEl.appendChild(canvas);
+
+                const ctx = canvas.getContext('2d');
+                let currentFrame = 0;
+
+                // 异步预加载第一张，获得尺寸
+                const firstImg = await this.loadImage(frames[0].blob);
+                canvas.width = firstImg.width;
+                canvas.height = firstImg.height;
+                canvas.style.width = `${firstImg.width}px`;
+                canvas.style.height = `${firstImg.height}px`;
+
+                // 帧播放循环
+                const play = async () => {
+                    if (currentFrame >= frames.length) {
+                        canvas.remove();
+                        return;
+                    }
+                    try {
+                        const img = await this.loadImage(frames[currentFrame].blob);
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0);
+                        currentFrame++;
+                        setTimeout(play, 40); // 约25 FPS 速率播放特效
+                    } catch (e) {
+                        canvas.remove();
+                    }
+                };
+                play();
+            }
+
+            loadImage(blob) {
+                return new Promise((resolve, reject) => {
+                    const img = new Image();
+                    const url = URL.createObjectURL(blob);
+                    img.onload = () => {
+                        URL.revokeObjectURL(url);
+                        resolve(img);
+                    };
+                    img.onerror = () => {
+                        URL.revokeObjectURL(url);
+                        reject();
+                    };
+                    img.src = url;
+                });
+            }
+        }
+
+        const fxPlayer = new ClickEffectPlayer();
+
+        // 切换点击特效预设（默认圆环/无特效）
+        async function selectPresetFx(presetType) {
+            if (!AppState.activeConfigId) {
+                showToast('请先选择一个方案！', 'error');
+                return;
+            }
+
+            document.querySelectorAll('.fx-preset-btn').forEach(btn => {
+                btn.className = "fx-preset-btn py-2 px-3 text-left text-xs font-semibold rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-white hover:border-slate-700 transition flex items-center justify-between";
+                btn.querySelector('i').className = "fa-solid fa-circle-check text-[10px] opacity-0";
+            });
+
+            const activeBtn = document.getElementById(`fx-preset-${presetType}`);
+            if (activeBtn) {
+                activeBtn.className = "fx-preset-btn py-2 px-3 text-left text-xs font-semibold rounded-lg border border-indigo-500/30 bg-indigo-950/20 text-indigo-300 hover:border-indigo-500/50 transition flex items-center justify-between";
+                activeBtn.querySelector('i').className = `fa-solid ${presetType === 'none' ? 'fa-ban text-slate-500' : 'fa-circle-check'} text-[10px] opacity-100`;
+            }
+
+            const effectData = {
+                type: 'preset',
+                value: presetType,
+                name: presetType === 'none' ? '无（空特效）' : '默认圆环'
+            };
+
+            await dbService.saveEffectForConfig(AppState.activeConfigId, effectData);
+            AppState.loadedEffect = effectData;
+            document.getElementById('fxStatusInfo').innerText = effectData.name;
+            showToast(`已成功切换为：${effectData.name}`, 'success');
+        }
+
+        // 特效导入监听器
+        const fxInput = document.getElementById('fxInput');
+        fxInput.onchange = async (e) => {
+            const files = Array.from(e.target.files);
+            if (files.length === 0) return;
+
+            if (!AppState.activeConfigId) {
+                showToast('请先选择或创建一个指针方案！', 'error');
+                return;
+            }
+
+            // 清除预设库的激活样式
+            document.querySelectorAll('.fx-preset-btn').forEach(btn => {
+                btn.className = "fx-preset-btn py-2 px-3 text-left text-xs font-semibold rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-white hover:border-slate-700 transition flex items-center justify-between";
+                btn.querySelector('i').className = "fa-solid fa-circle-check text-[10px] opacity-0";
+            });
+
+            const videoFile = files.find(f => f.type.startsWith('video/'));
+            const pngFiles = files.filter(f => f.type === 'image/png');
+
+            if (videoFile) {
+                // 导入透明视频特效
+                showToast(`正在装载视频特效: ${videoFile.name}`);
+                const effectData = {
+                    type: 'video',
+                    name: videoFile.name,
+                    blob: videoFile
+                };
+                await dbService.saveEffectForConfig(AppState.activeConfigId, effectData);
+                AppState.loadedEffect = effectData;
+                document.getElementById('fxStatusInfo').innerText = videoFile.name;
+                showToast('透明视频点击特效加载完成！', 'success');
+            } else if (pngFiles.length > 0) {
+                // 导入序列帧特效
+                showToast(`正在装载 ${pngFiles.length} 张序列帧特效...`);
+                const sortedPngs = naturalSortFiles(pngFiles);
+                const frames = sortedPngs.map(f => ({ name: f.name, blob: f }));
+                const effectData = {
+                    type: 'frames',
+                    name: `${pngFiles.length} 帧序列动画`,
+                    frames: frames
+                };
+                await dbService.saveEffectForConfig(AppState.activeConfigId, effectData);
+                AppState.loadedEffect = effectData;
+                document.getElementById('fxStatusInfo').innerText = effectData.name;
+                showToast('特效序列帧动画装载完成！', 'success');
+            } else {
+                showToast('不支持的文件格式，请导入 PNG 序列帧、透明 MOV 或 MP4！', 'error');
+            }
+        };
+
+        // ==========================================
+        //  🖥️ 金手指主体动画播放环
+        // ==========================================
         class SimpleLoopPlayer {
             constructor() {
                 this.canvas = document.getElementById('animation-canvas');
@@ -2056,7 +2067,7 @@
                 this.currentFrameIdx = 0;
                 this.pingpongDir = 1;
                 
-                const canvasContainer = document.getElementById('player-canvas-container');
+                const canvasContainer = document.getElementById('canvas-wrapper-parent');
                 const emptyView = document.getElementById('empty-canvas-view');
                 const loader = document.getElementById('canvas-loader');
 
@@ -2092,9 +2103,6 @@
                     const firstImg = this.images[0];
                     document.getElementById('stat-resolution').innerText = `${firstImg.naturalWidth} x ${firstImg.naturalHeight} px`;
                     document.getElementById('stat-total').innerText = `${this.images.length} 帧`;
-                    
-                    document.getElementById('hotspot-x-slider').max = firstImg.naturalWidth;
-                    document.getElementById('hotspot-y-slider').max = firstImg.naturalHeight;
                 }
 
                 this.renderMonitorGroups();
@@ -2113,6 +2121,13 @@
                 const activeConfig = getActiveConfig();
                 if (!activeConfig) return;
 
+                if (activeConfig.fps === undefined) {
+                    activeConfig.fps = activeConfig.states?.Default?.fps !== undefined ? activeConfig.states.Default.fps : 24;
+                    activeConfig.loopMode = activeConfig.states?.Default?.loopMode !== undefined ? activeConfig.states.Default.loopMode : 'loop';
+                    activeConfig.hotspotX = activeConfig.states?.Default?.hotspotX !== undefined ? activeConfig.states.Default.hotspotX : 0;
+                    activeConfig.hotspotY = activeConfig.states?.Default?.hotspotY !== undefined ? activeConfig.states.Default.hotspotY : 0;
+                }
+
                 const states = ['Default', 'LeftClick', 'RightClick'];
 
                 for (const state of states) {
@@ -2120,14 +2135,15 @@
                     const isSelected = AppState.activeStateTab === state;
 
                     const card = document.createElement('div');
-                    card.className = `relative rounded-xl border p-4 flex flex-col justify-between transition cursor-pointer overflow-hidden ${
+                    card.className = `relative rounded-2xl border p-4 flex flex-col justify-between transition overflow-hidden cursor-pointer ${
                         isSelected 
-                        ? 'border-indigo-500 bg-indigo-950/10 ring-1 ring-indigo-500/30 font-bold' 
-                        : 'border-slate-800 bg-slate-900/30 hover:border-slate-750 hover:bg-slate-900/50'
+                        ? 'border-indigo-500 bg-indigo-950/10 ring-1 ring-indigo-500/30' 
+                        : 'border-slate-800 bg-slate-900/30 hover:border-slate-750'
                     }`;
 
+                    // 点击切换卡片活跃状态
                     card.onclick = (e) => {
-                        if (e.target.closest('.action-btn')) return;
+                        if (e.target.closest('.action-btn') || e.target.closest('input') || e.target.closest('button')) return;
                         switchStateTab(state);
                     };
 
@@ -2145,14 +2161,15 @@
                         handleStateUpload(state, files);
                     };
 
+                    let bodyHtml = '';
                     if (stateFrames.length === 0) {
                         let stateIcon = 'fa-arrow-pointer';
                         let stateColor = 'text-indigo-400';
                         if (state === 'LeftClick') { stateIcon = 'fa-arrow-pointer fa-flip-horizontal'; stateColor = 'text-emerald-400'; }
                         if (state === 'RightClick') { stateIcon = 'fa-mouse'; stateColor = 'text-violet-400'; }
 
-                        card.innerHTML = `
-                            <div class="flex-1 flex flex-col items-center justify-center text-center space-y-2 py-4">
+                        bodyHtml = `
+                            <div class="flex-1 flex flex-col items-center justify-center text-center space-y-2 py-8">
                                 <div class="w-10 h-10 rounded-xl bg-gray-950 flex items-center justify-center border border-gray-800 shadow-inner ${stateColor}">
                                     <i class="fa-solid ${stateIcon} text-base"></i>
                                 </div>
@@ -2167,14 +2184,12 @@
                         `;
                     } else {
                         const firstFrameUrl = URL.createObjectURL(stateFrames[0].blob);
-                        const secondFrameUrl = stateFrames[1] ? URL.createObjectURL(stateFrames[1].blob) : firstFrameUrl;
-                        const thirdFrameUrl = stateFrames[2] ? URL.createObjectURL(stateFrames[2].blob) : secondFrameUrl;
-                        this._previewFrameUrls.push(firstFrameUrl, secondFrameUrl, thirdFrameUrl);
+                        this._previewFrameUrls.push(firstFrameUrl);
 
                         let badgeColor = 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20';
                         if (isSelected) badgeColor = 'bg-indigo-500 text-white font-bold animate-pulse';
 
-                        card.innerHTML = `
+                        bodyHtml = `
                             <div class="flex items-center justify-between pb-2 border-b border-slate-900 mb-2">
                                 <div class="flex items-center space-x-2">
                                     <span class="text-xs font-bold text-gray-200">${state}</span>
@@ -2190,21 +2205,95 @@
                                 </div>
                             </div>
                             
-                            <div class="flex-1 relative flex items-center justify-center h-24 overflow-hidden">
-                                <div class="absolute w-12 h-12 bg-gray-900 border border-gray-800 rounded-lg transform translate-x-3 -translate-y-1.5 rotate-6 opacity-30 flex items-center justify-center overflow-hidden checkerboard-bg">
-                                    <img src="${thirdFrameUrl}" class="max-w-[80%] max-h-[80%] object-contain opacity-50">
-                                </div>
-                                <div class="absolute w-12 h-12 bg-gray-900 border border-gray-700 rounded-lg transform translate-x-1.5 -translate-y-0.5 rotate-3 opacity-60 flex items-center justify-center overflow-hidden checkerboard-bg">
-                                    <img src="${secondFrameUrl}" class="max-w-[80%] max-h-[80%] object-contain opacity-70">
-                                </div>
-                                <div class="absolute w-12 h-12 bg-gray-950 border ${isSelected ? 'border-indigo-500' : 'border-gray-700'} rounded-lg shadow-lg flex items-center justify-center overflow-hidden checkerboard-bg transition">
+                            <div class="flex items-center gap-3 py-4 bg-slate-950/30 rounded-lg px-2">
+                                <div class="w-14 h-14 bg-gray-950 border ${isSelected ? 'border-indigo-500' : 'border-gray-700'} rounded-lg shadow-lg flex items-center justify-center overflow-hidden checkerboard-bg transition shrink-0">
                                     <img src="${firstFrameUrl}" class="max-w-[85%] max-h-[85%] object-contain drop-shadow">
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <span class="text-[9px] text-slate-500 block">第一帧缩略</span>
+                                    <span class="text-[10px] text-indigo-400 font-mono block truncate">${stateFrames[0].name}</span>
                                 </div>
                             </div>
                         `;
                     }
 
+                    card.innerHTML = bodyHtml;
                     container.appendChild(card);
+                }
+
+                // 统一渲染中间右侧的「全局参数调控面板」
+                const globalPanel = document.getElementById('global-params-panel');
+                if (globalPanel) {
+                    globalPanel.innerHTML = `
+                        <div class="space-y-4">
+                            <div class="border-b border-slate-900 pb-2 flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-sliders text-indigo-400"></i> 全局参数调控
+                                </span>
+                                <span class="text-[9px] bg-indigo-950/60 text-indigo-400 px-2 py-0.5 rounded font-mono font-bold uppercase tracking-wider">Global</span>
+                            </div>
+                            
+                            <p class="text-[10px] text-slate-500 leading-relaxed">
+                                此处参数将统一作用于当前方案的所有状态。
+                            </p>
+
+                            <div class="space-y-3 pt-2">
+                                <!-- 全局播放帧率 -->
+                                <div class="space-y-1 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/40">
+                                    <div class="flex justify-between items-center text-[10px] text-slate-400">
+                                        <span class="font-bold">全局播放帧率</span>
+                                        <span class="font-mono text-indigo-400 font-extrabold">${activeConfig.fps} FPS</span>
+                                    </div>
+                                    <input type="range" min="1" max="60" value="${activeConfig.fps}" 
+                                           oninput="updateGlobalParam('fps', this.value)"
+                                           class="w-full h-1 bg-slate-850 rounded appearance-none cursor-pointer accent-indigo-500">
+                                </div>
+
+                                <!-- 全局循环模式 -->
+                                <div class="space-y-1 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/40">
+                                    <span class="text-[10px] text-slate-400 font-bold block">全局循环模式</span>
+                                    <div class="flex rounded bg-slate-950 p-0.5 border border-slate-800 text-[9px] w-full font-semibold">
+                                        <button onclick="updateGlobalParam('loopMode', 'once')" class="flex-1 py-1 rounded transition ${activeConfig.loopMode === 'once' ? 'bg-indigo-600 text-white font-bold' : 'text-slate-400'}">单次</button>
+                                        <button onclick="updateGlobalParam('loopMode', 'loop')" class="flex-1 py-1 rounded transition ${activeConfig.loopMode === 'loop' ? 'bg-indigo-600 text-white font-bold' : 'text-slate-400'}">循环</button>
+                                        <button onclick="updateGlobalParam('loopMode', 'pingpong')" class="flex-1 py-1 rounded transition ${activeConfig.loopMode === 'pingpong' ? 'bg-indigo-600 text-white font-bold' : 'text-slate-400'}">往返</button>
+                                    </div>
+                                </div>
+
+                                <!-- 全局 Hotspot X -->
+                                <div class="space-y-1 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/40">
+                                    <div class="flex justify-between items-center text-[10px] text-slate-400">
+                                        <span class="font-bold">指针热点 X 轴</span>
+                                        <span class="font-mono text-indigo-400 font-extrabold">${activeConfig.hotspotX} px</span>
+                                    </div>
+                                    <input type="range" min="0" max="512" value="${activeConfig.hotspotX}"
+                                           oninput="updateGlobalParam('hotspotX', this.value)"
+                                           class="w-full h-1 bg-slate-850 rounded appearance-none cursor-pointer accent-indigo-500">
+                                </div>
+
+                                <!-- 全局 Hotspot Y -->
+                                <div class="space-y-1 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/40">
+                                    <div class="flex justify-between items-center text-[10px] text-slate-400">
+                                        <span class="font-bold">指针热点 Y 轴</span>
+                                        <span class="font-mono text-indigo-400 font-extrabold">${activeConfig.hotspotY} px</span>
+                                    </div>
+                                    <input type="range" min="0" max="512" value="${activeConfig.hotspotY}"
+                                           oninput="updateGlobalParam('hotspotY', this.value)"
+                                           class="w-full h-1 bg-slate-850 rounded appearance-none cursor-pointer accent-indigo-500">
+                                </div>
+
+                                <!-- 全局缩放比例 -->
+                                <div class="space-y-1 bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/40">
+                                    <div class="flex justify-between items-center text-[10px] text-slate-400">
+                                        <span class="font-bold">指针缩放比例</span>
+                                        <span class="font-mono text-indigo-400 font-extrabold">${(activeConfig.scale || 1).toFixed(1)}x</span>
+                                    </div>
+                                    <input type="range" min="0.1" max="5" step="0.1" value="${activeConfig.scale || 1}"
+                                           oninput="updateGlobalParam('scale', this.value)"
+                                           class="w-full h-1 bg-slate-850 rounded appearance-none cursor-pointer accent-indigo-500">
+                                </div>
+                            </div>
+                        </div>
+                    `;
                 }
             }
 
@@ -2318,25 +2407,6 @@
                     cancelAnimationFrame(this.animationFrameId);
                 }
             }
-
-            setLoopMode(mode) {
-                const stateCfg = getActiveStateConfig();
-                if (!stateCfg) return;
-                stateCfg.loopMode = mode;
-                
-                const activeCfg = getActiveConfig();
-                dbService.saveConfig(activeCfg);
-                syncConfigToLocalFileSystem(activeCfg);
-                
-                ['once', 'loop', 'pingpong'].forEach(m => {
-                    const btn = document.getElementById(`loop-btn-${m}`);
-                    if (m === mode) {
-                        btn.className = "flex-1 py-1.5 rounded transition bg-indigo-600 text-white font-medium";
-                    } else {
-                        btn.className = "flex-1 py-1.5 rounded transition text-gray-400 font-medium hover:text-white";
-                    }
-                });
-            }
         }
 
         const player = new SimpleLoopPlayer();
@@ -2357,7 +2427,10 @@
                 return;
             }
 
-            showToast(`正在装载 [${stateName}] 状态的 ${files.length} 张序列图片...`);
+            showToast(`正在装载 [${stateName}] 状态的 ${files.length} 张图片...`);
+
+            // 帧重载时自动停用指针叠加层
+            if (cursorOverlay.active) stopCursorOverlay();
 
             const sortedFiles = naturalSortFiles(files);
             const framesToSave = sortedFiles.map((file) => ({
@@ -2367,9 +2440,6 @@
 
             await dbService.saveFramesForConfigState(AppState.activeConfigId, stateName, framesToSave);
             
-            const activeCfg = getActiveConfig();
-            await syncConfigToLocalFileSystem(activeCfg);
-
             if (AppState.activeStateTab === stateName) {
                 AppState.loadedFrames = framesToSave;
                 player.loadCurrentFrames();
@@ -2382,50 +2452,22 @@
 
         function clearStateFrames(stateName) {
             showConfirm(`确定清空 [${stateName}] 状态下的所有序列帧吗？`, async () => {
+                if (cursorOverlay.active) stopCursorOverlay();
                 await dbService.saveFramesForConfigState(AppState.activeConfigId, stateName, []);
                 
-                const activeCfg = getActiveConfig();
-                await syncConfigToLocalFileSystem(activeCfg);
-
                 if (AppState.activeStateTab === stateName) {
                     AppState.loadedFrames = [];
                     player.loadCurrentFrames();
                 } else {
                     player.renderMonitorGroups();
                 }
-                showToast(`[${stateName}] 帧组已清空并同步到本地`);
+                showToast(`[${stateName}] 帧组已清空`);
             });
         }
 
         async function loadInitialDatabase() {
             await initIndexedDB();
-
-            const savedHandle = await dbService.getWorkspaceHandle();
-            if (savedHandle) {
-                document.getElementById('auth-folder-name').innerText = `/${savedHandle.name}`;
-                document.getElementById('auth-modal').classList.remove('hidden');
-            } else {
-                await checkAndCreateDefaultConfig();
-            }
-        }
-
-        async function restoreWorkspacePermission() {
-            const savedHandle = await dbService.getWorkspaceHandle();
-            if (savedHandle) {
-                if (await verifyPermission(savedHandle, true)) {
-                    localDirHandle = savedHandle;
-                    updateWorkspaceUIState(true, savedHandle.name);
-                    document.getElementById('auth-modal').classList.add('hidden');
-                    await scanAndImportClickPack();
-                } else {
-                    showToast('未能重连授权，请点击“选择工作区”重新绑定。', 'error');
-                }
-            }
-        }
-
-        async function skipAuthAndStart() {
-            document.getElementById('auth-modal').classList.add('hidden');
-            checkAndCreateDefaultConfig();
+            await checkAndCreateDefaultConfig();
         }
 
         async function checkAndCreateDefaultConfig() {
@@ -2436,15 +2478,19 @@
                     id: 'cfg_' + Date.now(),
                     name: '全新指针方案',
                     activeState: 'Default',
+                    fps: 24,
+                    loopMode: 'loop',
+                    hotspotX: 0,
+                    hotspotY: 0,
+                    scale: 1,
                     states: {
-                        Default: { fps: 24, loopMode: 'loop', hotspotX: 0, hotspotY: 0 },
-                        LeftClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 },
-                        RightClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 }
+                        Default: { fps: 24, loopMode: 'loop', hotspotX: 0, hotspotY: 0, scale: 1 },
+                        LeftClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0, scale: 1 },
+                        RightClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0, scale: 1 }
                     }
                 };
                 AppState.configs.push(defaultCfg);
                 await dbService.saveConfig(defaultCfg);
-                await syncConfigToLocalFileSystem(defaultCfg);
             }
 
             AppState.activeConfigId = AppState.configs[0].id;
@@ -2454,15 +2500,48 @@
             loadActiveConfigDetails();
         }
 
+        // 渲染左侧方案滑动列表栏 (替代了旧款工作区和下拉框)
         function renderConfigSelector() {
-            const selector = document.getElementById('config-selector');
-            selector.innerHTML = '';
+            const listContainer = document.getElementById('cursorSchemeList');
+            if (!listContainer) return;
+            listContainer.innerHTML = '';
+
             AppState.configs.forEach(cfg => {
-                const option = document.createElement('option');
-                option.value = cfg.id;
-                option.text = cfg.name;
-                option.selected = cfg.id === AppState.activeConfigId;
-                selector.appendChild(option);
+                const isActive = cfg.id === AppState.activeConfigId;
+                const item = document.createElement('div');
+                item.className = `project-item p-3.5 rounded-2xl border cursor-pointer flex items-center justify-between transition-all duration-300 ${
+                    isActive 
+                    ? 'active bg-indigo-950/20 border-indigo-500/40 shadow-lg shadow-indigo-950/10' 
+                    : 'border-slate-800 bg-slate-900/10 hover:bg-slate-900/30'
+                }`;
+
+                item.onclick = (e) => {
+                    if (e.target.closest('.delete-sch-btn')) return;
+                    switchConfig(cfg.id);
+                };
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-3 overflow-hidden flex-1">
+                        <div class="w-9 h-9 rounded-xl bg-indigo-950/50 border border-indigo-500/20 flex items-center justify-center text-indigo-400 shrink-0 text-xs">
+                            <i class="fa-solid fa-arrow-pointer"></i>
+                        </div>
+                        <div class="overflow-hidden flex-1">
+                            <p class="text-xs font-bold ${isActive ? 'text-indigo-300' : 'text-slate-300'} truncate">${cfg.name}</p>
+                            <span class="text-[9px] text-slate-500 block truncate font-mono">ID: ${cfg.id.split('_').pop()}</span>
+                        </div>
+                    </div>
+                    <button class="delete-sch-btn text-slate-600 hover:text-red-400 p-1.5 rounded-lg transition shrink-0" title="删除该方案">
+                        <i class="fa-regular fa-trash-can text-xs"></i>
+                    </button>
+                `;
+
+                // 绑定删除方案
+                item.querySelector('.delete-sch-btn').onclick = (e) => {
+                    e.stopPropagation();
+                    deleteConfig(cfg.id);
+                };
+
+                listContainer.appendChild(item);
             });
         }
 
@@ -2470,36 +2549,67 @@
             const activeConfig = getActiveConfig();
             if (!activeConfig) return;
 
+            if (activeConfig.fps === undefined) {
+                activeConfig.fps = activeConfig.states?.Default?.fps !== undefined ? activeConfig.states.Default.fps : 24;
+                activeConfig.loopMode = activeConfig.states?.Default?.loopMode !== undefined ? activeConfig.states.Default.loopMode : 'loop';
+                activeConfig.hotspotX = activeConfig.states?.Default?.hotspotX !== undefined ? activeConfig.states.Default.hotspotX : 0;
+                activeConfig.hotspotY = activeConfig.states?.Default?.hotspotY !== undefined ? activeConfig.states.Default.hotspotY : 0;
+            }
+
             if (!activeConfig.states) {
                 activeConfig.states = {
-                    Default: { fps: 24, loopMode: 'loop', hotspotX: 0, hotspotY: 0 },
-                    LeftClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 },
-                    RightClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 }
+                    Default: { fps: activeConfig.fps, loopMode: activeConfig.loopMode, hotspotX: activeConfig.hotspotX, hotspotY: activeConfig.hotspotY },
+                    LeftClick: { fps: activeConfig.fps, loopMode: activeConfig.loopMode, hotspotX: activeConfig.hotspotX, hotspotY: activeConfig.hotspotY },
+                    RightClick: { fps: activeConfig.fps, loopMode: activeConfig.loopMode, hotspotX: activeConfig.hotspotX, hotspotY: activeConfig.hotspotY }
                 };
             }
 
             document.getElementById('cfg-name-input').value = activeConfig.name;
-            
-            const stateCfg = getActiveStateConfig();
-            document.getElementById('fps-slider').value = stateCfg.fps;
-            document.getElementById('fps-val').innerText = `${stateCfg.fps} FPS`;
-            
-            document.getElementById('hotspot-x-slider').value = stateCfg.hotspotX || 0;
-            document.getElementById('hotspot-x-val').innerText = `${stateCfg.hotspotX || 0} px`;
-            document.getElementById('hotspot-y-slider').value = stateCfg.hotspotY || 0;
-            document.getElementById('hotspot-y-val').innerText = `${stateCfg.hotspotY || 0} px`;
-
-            player.setLoopMode(stateCfg.loopMode);
             document.getElementById('current-state-badge').innerText = AppState.activeStateTab;
+
+            // 加载当前指针特效源
+            const fxData = await dbService.getEffectForConfig(activeConfig.id);
+            
+            // 重置选中样式
+            document.querySelectorAll('.fx-preset-btn').forEach(btn => {
+                btn.className = "fx-preset-btn py-2 px-3 text-left text-xs font-semibold rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-white hover:border-slate-700 transition flex items-center justify-between";
+                btn.querySelector('i').className = "fa-solid fa-circle-check text-[10px] opacity-0";
+            });
+
+            if (fxData) {
+                AppState.loadedEffect = fxData;
+                document.getElementById('fxStatusInfo').innerText = fxData.name;
+                
+                // 若为预设则点亮对应按钮
+                if (fxData.type === 'preset') {
+                    const activeBtn = document.getElementById(`fx-preset-${fxData.value}`);
+                    if (activeBtn) {
+                        activeBtn.className = "fx-preset-btn py-2 px-3 text-left text-xs font-semibold rounded-lg border border-indigo-500/30 bg-indigo-950/20 text-indigo-300 hover:border-indigo-500/50 transition flex items-center justify-between";
+                        activeBtn.querySelector('i').className = `fa-solid ${fxData.value === 'none' ? 'fa-ban text-slate-500' : 'fa-circle-check'} text-[10px] opacity-100`;
+                    }
+                }
+            } else {
+                // 默认圆环
+                AppState.loadedEffect = { type: 'preset', value: 'default', name: '默认圆环' };
+                document.getElementById('fxStatusInfo').innerText = '默认圆环';
+                const activeBtn = document.getElementById('fx-preset-default');
+                if (activeBtn) {
+                    activeBtn.className = "fx-preset-btn py-2 px-3 text-left text-xs font-semibold rounded-lg border border-indigo-500/30 bg-indigo-950/20 text-indigo-300 hover:border-indigo-500/50 transition flex items-center justify-between";
+                    activeBtn.querySelector('i').className = "fa-solid fa-circle-check text-[10px] opacity-100";
+                }
+            }
 
             AppState.loadedFrames = await dbService.getFramesForConfigState(activeConfig.id, AppState.activeStateTab);
             player.loadCurrentFrames();
         }
 
         async function switchConfig(id) {
+            // 切换方案时自动停用指针叠加层
+            if (cursorOverlay.active) stopCursorOverlay();
             AppState.activeConfigId = id;
+            renderConfigSelector();
             loadActiveConfigDetails();
-            showToast('已载入对应指针方案');
+            showToast('已载入对应指针方案', 'success');
         }
 
         async function switchStateTab(tabName) {
@@ -2509,97 +2619,87 @@
 
         async function createNewConfig() {
             const newId = 'cfg_' + Date.now();
-            const newName = `方案_${AppState.configs.length + 1}`;
+            const newName = `未命名指针方案_${AppState.configs.length + 1}`;
             const newCfg = {
                 id: newId,
                 name: newName,
                 activeState: 'Default',
+                fps: 24,
+                loopMode: 'loop',
+                hotspotX: 0,
+                hotspotY: 0,
+                scale: 1,
                 states: {
-                    Default: { fps: 24, loopMode: 'loop', hotspotX: 0, hotspotY: 0 },
-                    LeftClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 },
-                    RightClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 }
+                    Default: { fps: 24, loopMode: 'loop', hotspotX: 0, hotspotY: 0, scale: 1 },
+                    LeftClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0, scale: 1 },
+                    RightClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0, scale: 1 }
                 }
             };
 
             AppState.configs.push(newCfg);
             await dbService.saveConfig(newCfg);
-            await syncConfigToLocalFileSystem(newCfg);
 
             AppState.activeConfigId = newId;
             AppState.activeStateTab = 'Default';
 
             renderConfigSelector();
             loadActiveConfigDetails();
-            showToast(`已成功创建方案并在本地 ClickPack 同步！`);
+            showToast(`已成功创建全新指针方案！`, 'success');
         }
 
         async function updateActiveConfigName(val) {
             const activeConfig = getActiveConfig();
             if (!activeConfig || !val.trim()) return;
-            const oldName = activeConfig.name;
-            const newName = val.trim();
-            
-            activeConfig.name = newName;
+            activeConfig.name = val.trim();
             await dbService.saveConfig(activeConfig);
-            
-            await renameLocalSchemeFolder(oldName, newName);
 
-            const selector = document.getElementById('config-selector');
-            const activeOption = selector.querySelector(`option[value="${activeConfig.id}"]`);
-            if (activeOption) activeOption.text = activeConfig.name;
+            // 高效局部刷新
+            const listItems = document.querySelectorAll('#cursorSchemeList .project-item');
+            const activeIdx = AppState.configs.findIndex(c => c.id === activeConfig.id);
+            if (listItems[activeIdx]) {
+                const nameP = listItems[activeIdx].querySelector('p');
+                if (nameP) nameP.innerText = activeConfig.name;
+            }
         }
 
-        async function updateActiveConfigFPS(val) {
-            const stateCfg = getActiveStateConfig();
-            if (!stateCfg) return;
-            stateCfg.fps = parseInt(val);
-            
+        // 修改全局参数配置并存储到数据库
+        async function updateGlobalParam(key, value) {
             const activeCfg = getActiveConfig();
-            await dbService.saveConfig(activeCfg);
-            await syncConfigToLocalFileSystem(activeCfg);
+            if (!activeCfg) return;
 
-            document.getElementById('fps-val').innerText = `${val} FPS`;
-        }
-
-        async function updateHotspot(axis, val) {
-            const stateCfg = getActiveStateConfig();
-            if (!stateCfg) return;
-            
-            const parsedVal = parseInt(val) || 0;
-            if (axis === 'x') {
-                stateCfg.hotspotX = parsedVal;
-                document.getElementById('hotspot-x-val').innerText = `${parsedVal} px`;
+            if (key === 'fps' || key === 'hotspotX' || key === 'hotspotY') {
+                activeCfg[key] = parseInt(value) || 0;
+            } else if (key === 'scale') {
+                activeCfg[key] = parseFloat(value) || 1;
             } else {
-                stateCfg.hotspotY = parsedVal;
-                document.getElementById('hotspot-y-val').innerText = `${parsedVal} px`;
+                activeCfg[key] = value;
             }
 
-            const activeCfg = getActiveConfig();
-            await dbService.saveConfig(activeCfg);
-            await syncConfigToLocalFileSystem(activeCfg);
+            // 同步旧版的数据结构，防止其他联动脚本异常
+            const states = ['Default', 'LeftClick', 'RightClick'];
+            states.forEach(s => {
+                if (!activeCfg.states[s]) activeCfg.states[s] = {};
+                activeCfg.states[s][key] = activeCfg[key];
+            });
 
-            player.render(); 
+            await dbService.saveConfig(activeCfg);
+
+            // 更新热点准星
+            if (key === 'hotspotX' || key === 'hotspotY') {
+                player.render();
+            }
+
+            // 局部刷新滑块以及数值
+            player.renderMonitorGroups();
         }
 
-        function deleteActiveConfig() {
+        async function deleteConfig(idToDelete) {
             if (AppState.configs.length <= 1) {
                 showToast('请保留至少一个指针方案！', 'error');
                 return;
             }
 
-            showConfirm('确定删除此配置吗？这会同步销毁本地磁盘及数据库数据。', async () => {
-                const idToDelete = AppState.activeConfigId;
-                const activeConfig = getActiveConfig();
-                
-                if (localDirHandle && activeConfig) {
-                    try {
-                        const clickPackHandle = await localDirHandle.getDirectoryHandle('ClickPack');
-                        await clickPackHandle.removeEntry(activeConfig.name, { recursive: true });
-                    } catch (e) {
-                        console.error('物理路径删除失败:', e);
-                    }
-                }
-
+            showConfirm('确定删除此配置吗？这会同步销毁数据库中的一切动画资源。', async () => {
                 await dbService.deleteConfig(idToDelete);
                 
                 AppState.configs = AppState.configs.filter(c => c.id !== idToDelete);
@@ -2607,21 +2707,7 @@
 
                 renderConfigSelector();
                 loadActiveConfigDetails();
-                showToast('方案已销毁');
-            });
-        }
-
-        function clearAllDataPrompt() {
-            showConfirm('确定重置整个工作区吗？本地磁盘的 ClickPack 目录也将一并删除。', async () => {
-                if (localDirHandle) {
-                    try {
-                        await localDirHandle.removeEntry('ClickPack', { recursive: true });
-                    } catch (e) {
-                        console.error(e);
-                    }
-                }
-                await dbService.clearAll();
-                window.location.reload();
+                showToast('方案已安全销毁', 'success');
             });
         }
 
@@ -2635,6 +2721,10 @@
 
             const metadata = {
                 schemeName: activeConfig.name,
+                fps: activeConfig.fps !== undefined ? activeConfig.fps : 24,
+                loopMode: activeConfig.loopMode !== undefined ? activeConfig.loopMode : 'loop',
+                hotspotX: activeConfig.hotspotX !== undefined ? activeConfig.hotspotX : 0,
+                hotspotY: activeConfig.hotspotY !== undefined ? activeConfig.hotspotY : 0,
                 Default: { ...activeConfig.states.Default, frameCount: 0 },
                 LeftClick: { ...activeConfig.states.LeftClick, frameCount: 0 },
                 RightClick: { ...activeConfig.states.RightClick, frameCount: 0 }
@@ -2649,6 +2739,21 @@
                 frames.forEach((f, idx) => {
                     stateFolder.file(`${idx}.png`, f.blob);
                 });
+            }
+
+            // 如果打包存在点击特效，一并塞入打包文件
+            const fxData = await dbService.getEffectForConfig(activeConfig.id);
+            if (fxData) {
+                if (fxData.type === 'video') {
+                    schemeFolder.file(`click_effect.mp4`, fxData.blob);
+                    metadata.clickEffect = { type: 'video', fileName: fxData.name };
+                } else if (fxData.type === 'frames' && fxData.frames) {
+                    const fxFolder = schemeFolder.folder('ClickEffectFrames');
+                    fxData.frames.forEach((f, idx) => {
+                        fxFolder.file(`${idx}.png`, f.blob);
+                    });
+                    metadata.clickEffect = { type: 'frames', frameCount: fxData.frames.length };
+                }
             }
 
             schemeFolder.file('config.json', JSON.stringify(metadata, null, 4));
@@ -2671,6 +2776,7 @@
         const theaterCursor = document.getElementById('theater-hover-cursor');
         const theaterCanvas = document.getElementById('theater-cursor-canvas');
         const theaterCtx = theaterCanvas.getContext('2d');
+        const stopTheaterBtn = document.getElementById('stopTheaterBtn');
         
         let theaterActive = false;
         let theaterLoopId = null;
@@ -2686,19 +2792,24 @@
         async function enterTheaterMode() {
             const activeConfig = getActiveConfig();
             if (!activeConfig) return;
+            // 退出指针叠加层（如果活跃）
+            if (cursorOverlay.active) stopCursorOverlay();
 
             showToast('启动三态演示环境中...', 'success');
 
             const subStates = ['Default', 'LeftClick', 'RightClick'];
             let hasAnyFrames = false;
 
+            const globalFps = activeConfig.fps !== undefined ? activeConfig.fps : 24;
+            const globalX = activeConfig.hotspotX !== undefined ? activeConfig.hotspotX : 0;
+            const globalY = activeConfig.hotspotY !== undefined ? activeConfig.hotspotY : 0;
+
             for (const state of subStates) {
                 const frames = await dbService.getFramesForConfigState(activeConfig.id, state);
-                const stateCfg = activeConfig.states[state];
 
-                theaterStateData[state].fps = stateCfg.fps;
-                theaterStateData[state].hotspotX = stateCfg.hotspotX;
-                theaterStateData[state].hotspotY = stateCfg.hotspotY;
+                theaterStateData[state].fps = globalFps;
+                theaterStateData[state].hotspotX = globalX;
+                theaterStateData[state].hotspotY = globalY;
                 theaterStateData[state].images = [];
                 theaterStateData[state].activeIdx = 0;
                 theaterStateData[state].lastTime = 0;
@@ -2723,7 +2834,7 @@
             }
 
             if (!hasAnyFrames) {
-                showToast('方案下无任何图片数据，请先于下方监视器导入 PNG 序列！', 'error');
+                showToast('方案下无任何图片数据，请先于下方卡片内导入 PNG 序列！', 'error');
                 return;
             }
 
@@ -2741,6 +2852,11 @@
 
             theaterActive = true;
             currentTheaterState = 'Default';
+
+            // 启用停止指针效果按钮
+            stopTheaterBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            stopTheaterBtn.disabled = false;
+            stopTheaterBtn.title = "点击停止全屏模拟沙盒";
 
             theaterOverlay.onmousemove = (e) => {
                 const activeState = theaterStateData[currentTheaterState];
@@ -2790,7 +2906,7 @@
                             theaterCtx.drawImage(currentImg, 0, 0);
                         }
 
-                        const loopMode = activeConfig.states[currentTheaterState].loopMode;
+                        const loopMode = activeConfig.loopMode !== undefined ? activeConfig.loopMode : 'loop';
                         if (loopMode === 'once' && activeState.activeIdx >= images.length - 1) {
                             if (currentTheaterState !== 'Default') {
                                 currentTheaterState = 'Default';
@@ -2807,6 +2923,8 @@
         }
 
         function exitTheaterMode() {
+            if (!theaterActive) return;
+
             theaterOverlay.classList.remove('opacity-100', 'pointer-events-auto');
             theaterOverlay.classList.add('opacity-0', 'pointer-events-none');
             theaterCursor.classList.add('hidden');
@@ -2816,12 +2934,243 @@
             theaterOverlay.onmousedown = null;
             theaterOverlay.onmouseup = null;
             theaterOverlay.oncontextmenu = null;
+
+            // 禁用并还原停止指针效果按钮状态
+            stopTheaterBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            stopTheaterBtn.disabled = true;
+            stopTheaterBtn.title = "指针环境未启动";
+
             if (theaterLoopId) cancelAnimationFrame(theaterLoopId);
+            showToast('已停用鼠标应用及模拟沙盒！', 'error');
         }
 
         window.addEventListener('keydown', (e) => {
             if (e.code === 'Escape') exitTheaterMode();
         });
+
+        // ==========================================
+        //  🖱️ 窗口内指针叠加层 (金手指直渲)
+        // ==========================================
+        const cursorOverlay = {
+            active: false,
+            canvas: null, ctx: null,
+            loopId: null,
+            mouseX: 0, mouseY: 0,
+            currentState: 'Default',
+            stateData: {
+                Default: { images: [], activeIdx: 0, lastTime: 0 },
+                LeftClick: { images: [], activeIdx: 0, lastTime: 0 },
+                RightClick: { images: [], activeIdx: 0, lastTime: 0 }
+            },
+            _boundMove: null, _boundDown: null, _boundUp: null, _boundResize: null,
+            frameCounts: { Default: 0, LeftClick: 0, RightClick: 0 }
+        };
+
+        function ensureDefaultState(cfg) {
+            if (!cfg.states) cfg.states = {};
+            if (!cfg.states.Default) cfg.states.Default = { fps: 24, loopMode: 'loop', hotspotX: 0, hotspotY: 0, scale: 1 };
+            if (!cfg.states.LeftClick) cfg.states.LeftClick = { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0, scale: 1 };
+            if (!cfg.states.RightClick) cfg.states.RightClick = { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0, scale: 1 };
+            ['Default', 'LeftClick', 'RightClick'].forEach(s => {
+                const st = cfg.states[s];
+                if (st.fps === undefined) st.fps = 24;
+                if (st.loopMode === undefined) st.loopMode = s === 'Default' ? 'loop' : 'once';
+                if (st.hotspotX === undefined) st.hotspotX = 0;
+                if (st.hotspotY === undefined) st.hotspotY = 0;
+                if (st.scale === undefined) st.scale = 1;
+            });
+        }
+
+        function getStateCfg() {
+            const cfg = getActiveConfig();
+            if (!cfg) return null;
+            ensureDefaultState(cfg);
+            return cfg.states[cursorOverlay.currentState];
+        }
+
+        async function toggleCursorOverlay() {
+            if (cursorOverlay.active) { stopCursorOverlay(); return; }
+
+            const cfg = getActiveConfig();
+            if (!cfg) { showToast('请先选择或创建一个指针方案！', 'error'); return; }
+            ensureDefaultState(cfg);
+
+            // 如果 theater 模式活跃，先退出
+            if (theaterActive) exitTheaterMode();
+
+            showToast('正在加载指针序列帧...');
+
+            // 从 DB 加载三态帧
+            const states = ['Default', 'LeftClick', 'RightClick'];
+            for (const state of states) {
+                const frames = await dbService.getFramesForConfigState(cfg.id, state);
+                cursorOverlay.stateData[state] = { images: [], activeIdx: 0, lastTime: 0 };
+                cursorOverlay.frameCounts[state] = frames.length;
+
+                for (const f of frames) {
+                    try {
+                        const img = new Image();
+                        await new Promise((resolve, reject) => {
+                            img.onload = resolve;
+                            img.onerror = reject;
+                            img.src = URL.createObjectURL(f.blob);
+                        });
+                        cursorOverlay.stateData[state].images.push(img);
+                    } catch { /* skip bad frames */ }
+                }
+            }
+
+            const hasAny = states.some(s => cursorOverlay.stateData[s].images.length > 0);
+            if (!hasAny) {
+                showToast('方案下无任何图片数据，请先导入 PNG 序列！', 'error');
+                return;
+            }
+
+            // 准备 canvas
+            cursorOverlay.canvas = document.getElementById('cursor-overlay-canvas');
+            cursorOverlay.ctx = cursorOverlay.canvas.getContext('2d');
+            cursorOverlay.canvas.width = window.innerWidth * window.devicePixelRatio;
+            cursorOverlay.canvas.height = window.innerHeight * window.devicePixelRatio;
+            cursorOverlay.canvas.style.display = 'block';
+
+            cursorOverlay.active = true;
+            cursorOverlay.currentState = 'Default';
+            document.body.classList.add('cursor-hidden');
+
+            // 更新按钮
+            const btn = document.getElementById('toggleOverlayBtn');
+            const txt = document.getElementById('toggleOverlayBtnText');
+            if (btn) { btn.className = 'bg-red-950/40 border border-red-800/40 text-red-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105'; btn.title = '禁用自定义指针，恢复系统鼠标'; }
+            if (txt) txt.innerText = '禁用指针';
+
+            // 绑定事件
+            cursorOverlay._boundMove = (e) => { cursorOverlay.mouseX = e.clientX; cursorOverlay.mouseY = e.clientY; };
+            cursorOverlay._boundDown = (e) => {
+                if (e.button === 0 && cursorOverlay.stateData.LeftClick.images.length > 0) {
+                    cursorOverlay.currentState = 'LeftClick';
+                    cursorOverlay.stateData.LeftClick.activeIdx = 0;
+                    cursorOverlay.stateData.LeftClick.lastTime = 0;
+                } else if (e.button === 2 && cursorOverlay.stateData.RightClick.images.length > 0) {
+                    cursorOverlay.currentState = 'RightClick';
+                    cursorOverlay.stateData.RightClick.activeIdx = 0;
+                    cursorOverlay.stateData.RightClick.lastTime = 0;
+                }
+            };
+            cursorOverlay._boundUp = () => {
+                // LeftClick/RightClick 通过 once 模式播完后自动归位
+            };
+            cursorOverlay._boundResize = () => {
+                if (cursorOverlay.canvas) {
+                    cursorOverlay.canvas.width = window.innerWidth * window.devicePixelRatio;
+                    cursorOverlay.canvas.height = window.innerHeight * window.devicePixelRatio;
+                }
+            };
+
+            document.addEventListener('mousemove', cursorOverlay._boundMove);
+            document.addEventListener('mousedown', cursorOverlay._boundDown);
+            document.addEventListener('mouseup', cursorOverlay._boundUp);
+            window.addEventListener('resize', cursorOverlay._boundResize);
+
+            showToast('自定义指针已启用，Shift+F5 可恢复系统指针', 'success');
+            overlayDrawLoop();
+        }
+
+        function stopCursorOverlay() {
+            if (!cursorOverlay.active) return;
+            cursorOverlay.active = false;
+
+            if (cursorOverlay.loopId) cancelAnimationFrame(cursorOverlay.loopId);
+            cursorOverlay.loopId = null;
+
+            document.body.classList.remove('cursor-hidden');
+            if (cursorOverlay.canvas) cursorOverlay.canvas.style.display = 'none';
+
+            // 解绑事件
+            document.removeEventListener('mousemove', cursorOverlay._boundMove);
+            document.removeEventListener('mousedown', cursorOverlay._boundDown);
+            document.removeEventListener('mouseup', cursorOverlay._boundUp);
+            window.removeEventListener('resize', cursorOverlay._boundResize);
+
+            // 释放图片
+            ['Default', 'LeftClick', 'RightClick'].forEach(s => {
+                cursorOverlay.stateData[s].images.forEach(img => URL.revokeObjectURL(img.src));
+                cursorOverlay.stateData[s].images = [];
+                cursorOverlay.stateData[s].activeIdx = 0;
+            });
+
+            // 恢复按钮
+            const btn = document.getElementById('toggleOverlayBtn');
+            const txt = document.getElementById('toggleOverlayBtnText');
+            if (btn) { btn.className = 'bg-slate-900 border border-slate-800 hover:border-indigo-500/50 text-indigo-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105'; btn.title = '在当前窗口启用自定义指针替代系统鼠标'; }
+            if (txt) txt.innerText = '应用指针';
+        }
+
+        function overlayDrawLoop() {
+            if (!cursorOverlay.active) return;
+
+            const sd = cursorOverlay.stateData[cursorOverlay.currentState];
+            const dpr = window.devicePixelRatio || 1;
+
+            if (sd.images.length > 0) {
+                const stateCfg = getStateCfg();
+                const fps = stateCfg ? stateCfg.fps : 24;
+                const loopMode = stateCfg ? stateCfg.loopMode : 'loop';
+                const hotX = stateCfg ? (stateCfg.hotspotX || 0) : 0;
+                const hotY = stateCfg ? (stateCfg.hotspotY || 0) : 0;
+                const scale = stateCfg ? (stateCfg.scale || 1) : 1;
+
+                const now = performance.now();
+                const interval = 1000 / Math.max(fps, 1);
+
+                if (now - sd.lastTime >= interval) {
+                    sd.lastTime = now;
+                    const len = sd.images.length;
+
+                    if (loopMode === 'once') {
+                        if (sd.activeIdx < len - 1) {
+                            sd.activeIdx++;
+                        } else if (cursorOverlay.currentState === 'LeftClick') {
+                            // LeftClick 播完回到 Default
+                            cursorOverlay.currentState = 'Default';
+                            const def = cursorOverlay.stateData.Default;
+                            def.activeIdx = 0;
+                            def.lastTime = 0;
+                        }
+                        // RightClick: 播完定格在最后一帧，不切换
+                    } else {
+                        sd.activeIdx = (sd.activeIdx + 1) % len;
+                    }
+                }
+
+                const img = sd.images[sd.activeIdx];
+                if (img) {
+                    const ctx = cursorOverlay.ctx;
+                    const cvs = cursorOverlay.canvas;
+                    ctx.save();
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+                    const w = img.width * scale;
+                    const h = img.height * scale;
+                    ctx.drawImage(img,
+                        cursorOverlay.mouseX - hotX * scale,
+                        cursorOverlay.mouseY - hotY * scale,
+                        w, h);
+                    ctx.restore();
+                }
+            }
+
+            cursorOverlay.loopId = requestAnimationFrame(overlayDrawLoop);
+        }
+
+        // Shift+F5 恢复系统鼠标
+        if (window.electronAPI && window.electronAPI.onRestoreCursor) {
+            window.electronAPI.onRestoreCursor(() => {
+                if (cursorOverlay.active) {
+                    stopCursorOverlay();
+                    showToast('已恢复系统指针 (Shift+F5)', 'error');
+                }
+            });
+        }
 
         function showToast(text, type = 'success') {
             const container = document.getElementById('toast-container');
