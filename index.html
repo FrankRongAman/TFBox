@@ -819,7 +819,6 @@
                 } else {
                     const video = document.getElementById(`global-bg-video-${key}`);
                     video.src = url; video.play();
-                    video.onloadedmetadata = () => URL.revokeObjectURL(url);
                     setting.bgSource = video; setting.bgType = 'video';
                 }
             };
