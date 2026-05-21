@@ -277,6 +277,16 @@
                             <button id="wmSingleExportBtn" class="flex-1 bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 text-xs font-bold py-2.5 rounded-lg transition">🎨 导出单个视频</button>
                             <button id="wmBatchExportBtn" class="flex-1 bg-gradient-to-r from-indigo-600 to-blue-600 text-white text-xs font-bold py-2.5 rounded-lg shadow-lg shadow-indigo-900/20 hover:opacity-90">🚀 导出全部视频</button>
                         </div>
+                        <!-- 水印导出进度条 -->
+                        <div id="wmProgressArea" class="mt-3 hidden">
+                            <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+                                <span id="wmProgressLabel">正在导出...</span>
+                                <span id="wmProgressPercent">0%</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                                <div id="wmProgressFill" class="progress-fill w-0"></div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- 2.2 中间自适应预览窗口 (8/12 width) -->
@@ -384,7 +394,7 @@
                                     <div>
                                         <div class="flex justify-between items-center mb-1">
                                             <span class="text-[10px] font-bold text-slate-500">不透明度</span>
-                                            <span id="wmOpacityLabel" class="text-xs font-mono text-indigo-400">80%</span>
+                                            <span id="wmOpacityLabel" class="text-xs font-mono text-indigo-400">100%</span>
                                         </div>
                                         <input id="wmOpacity" type="range" min="1" max="100" value="80" class="w-full">
                                     </div>
@@ -2770,6 +2780,24 @@
         }
 
 
+        // 水印导出进度跟踪
+        let wmExportActive = false;
+
+        // Watermark 进度监听（全局注册一次）
+        if (window.electronAPI) {
+            window.electronAPI.onConvertProgress((data) => {
+                if (typeof data.taskId === 'string' && data.taskId.startsWith('wm-')) {
+                    const fill = document.getElementById('wmProgressFill');
+                    const label = document.getElementById('wmProgressPercent');
+                    if (fill && label) {
+                        const p = Math.min(100, data.percent || 0);
+                        fill.style.width = p + '%';
+                        label.innerText = p + '%';
+                    }
+                }
+            });
+        }
+
         // ==========================================
         //  水印视频 FFmpeg 导出（与 Canvas 预览锚点算法一致）
         // ==========================================
@@ -2845,7 +2873,17 @@
             const total = projects.length;
             let completed = 0;
 
-            for (const project of projects) {
+            // 显示进度条
+            const progressArea = document.getElementById('wmProgressArea');
+            const progressLabel = document.getElementById('wmProgressLabel');
+            const progressFill = document.getElementById('wmProgressFill');
+            const progressPct = document.getElementById('wmProgressPercent');
+            progressArea.classList.remove('hidden');
+            progressFill.style.width = '0%';
+            progressPct.innerText = '0%';
+
+            for (let idx = 0; idx < projects.length; idx++) {
+                const project = projects[idx];
                 const ext = project.name.includes('.')
                     ? project.name.substring(project.name.lastIndexOf('.'))
                     : '.mp4';
@@ -2853,7 +2891,7 @@
                 const fileName = baseName + '_watermarked' + ext;
 
                 const task = {
-                    taskId: 'wm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    taskId: 'wm-' + Date.now() + '-' + idx,
                     inputPath: project.path,
                     outputDir: outputDir,
                     fileName: fileName,
@@ -2866,6 +2904,8 @@
                     wmRotate: rotate
                 };
 
+                progressLabel.innerText = '正在导出 (' + (idx + 1) + '/' + total + '): ' + project.name;
+
                 try {
                     await window.electronAPI.convertWatermarkVideo(task);
                     completed++;
@@ -2875,7 +2915,13 @@
                 }
             }
 
-            alert('水印视频导出完成！\n成功: ' + completed + ' / ' + total + '\n导出路径: ' + outputDir);
+            // 完成
+            progressFill.style.width = '100%';
+            progressPct.innerText = '100%';
+            progressLabel.innerText = '✅ 已完成 ' + completed + '/' + total;
+            setTimeout(() => {
+                progressArea.classList.add('hidden');
+            }, 3000);
         }
 
         // ==========================================
