@@ -999,7 +999,7 @@
                     ].map(t => {
                         const s = globalSettings[t.key];
                         return {
-                            taskId: taskId + t.key,
+                            taskId: taskId + '--' + t.key,
                             inputPath: inputPath,
                             outputDir: outputDir,
                             fileName: fileName.replace(/\.\w+$/, "_" + t.name + ".mp4"),
@@ -1014,7 +1014,7 @@
                     });
 
                     window.electronAPI.onConvertProgress((data) => {
-                        const pb = document.getElementById(`${data.taskId.split('v')[0]}-progress`);
+                        const pb = document.getElementById(`${data.taskId.split('--')[0]}-progress`);
                         if (pb) {
                             let p = Math.min(100, data.percent || 0);
                             pb.style.width = p + "%";
