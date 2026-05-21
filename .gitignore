@@ -1,0 +1,5 @@
+node_modules/
+dist/
+TempConfig/
+*.exe
+.DS_Store
