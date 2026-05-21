@@ -1,0 +1,3009 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TeeWee Factory——视频工作站</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome 图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- JSZip 用于打包导出文件夹 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script>
+    tailwind.config = {
+        darkMode: 'class',
+        theme: {
+            extend: {
+                colors: {
+                    primary: '#3b82f6',
+                    accent: '#8b5cf6',
+                    darkBg: '#0b0f19',
+                    cardBg: 'rgba(22, 27, 42, 0.8)',
+                    borderColor: 'rgba(255, 255, 255, 0.08)'
+                }
+            }
+        }
+    }
+    </script>
+    <style>
+        :root { 
+            --primary: #3b82f6; 
+            --accent: #8b5cf6;
+            --bg: #0b0f19; 
+        }
+        body { 
+            background-color: var(--bg); 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #f1f5f9; 
+            overflow-x: hidden;
+        }
+        
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.3);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.2);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.4);
+        }
+
+        .glass-card { 
+            background: rgba(17, 24, 39, 0.7); 
+            backdrop-filter: blur(16px); 
+            border: 1px solid rgba(255, 255, 255, 0.06); 
+        }
+        .drop-zone { 
+            border: 2px dashed rgba(148, 163, 184, 0.2); 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+        }
+        .drop-zone.drag-over { 
+            border-color: var(--primary); 
+            background: rgba(59, 130, 246, 0.1); 
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.15);
+        }
+        
+        canvas { 
+            background: #020617; 
+            max-width: 100%; 
+            height: auto; 
+            box-shadow: 0 20px 40px -15px rgba(0,0,0,0.5); 
+        }
+        
+        /* 选项卡样式 */
+        .tab-btn { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; user-select: none; }
+        .tab-btn.active { 
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); 
+            color: white; 
+            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.3); 
+        }
+        .tab-btn:not(.active):hover { 
+            background: rgba(255, 255, 255, 0.05); 
+            color: #f1f5f9;
+        }
+        .panel { display: none; }
+        .panel.active { display: block; }
+
+        /* 隐藏原生数字输入框箭头 */
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        
+        /* 进度条、滑动条美化 */
+        input[type=range] { -webkit-appearance: none; background: #1e293b; height: 5px; border-radius: 6px; }
+        input[type=range]::-webkit-slider-thumb { 
+            -webkit-appearance: none; 
+            height: 16px; 
+            width: 16px; 
+            border-radius: 50%; 
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); 
+            cursor: pointer; 
+            border: 2px solid #1e293b; 
+            box-shadow: 0 0 8px rgba(139, 92, 246, 0.5); 
+        }
+        
+        .progress-fill { 
+            height: 100%; 
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6); 
+            transition: width 0.2s linear; 
+        }
+        .btn-action { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .btn-action:hover { transform: translateY(-1px); }
+
+        /* 左侧项目栏中选中的视频项样式 */
+        .project-item { transition: all 0.2s ease; }
+        .project-item.active {
+            background: rgba(59, 130, 246, 0.15);
+            border-color: rgba(59, 130, 246, 0.4);
+            box-shadow: inset 4px 0 0 #3b82f6;
+        }
+
+        /* 经典棋盘透明背景 */
+        .checkerboard-bg {
+            background-color: #151d30;
+            background-image: 
+                linear-gradient(45deg, #0d1321 25%, transparent 25%), 
+                linear-gradient(-45deg, #0d1321 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #0d1321 75%), 
+                linear-gradient(-45deg, transparent 75%, #0d1321 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+        }
+        /* 发光阴影 */
+        .glow-btn {
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+        }
+        .glow-btn:hover {
+            box-shadow: 0 0 25px rgba(99, 102, 241, 0.7);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen bg-[#0b0f19]">
+    <!-- 顶部标题栏（拖拽 + 导出路径 + 窗口控制） -->
+    <div style="position: fixed; top: 0; left: 0; right: 0; height: 44px; z-index: 9999; background: #070a13; border-bottom: 1px solid rgba(255, 255, 255, 0.03); display: flex; align-items: center; justify-content: space-between; padding: 0 12px;">
+        <!-- 左侧：拖拽区域 + 导出路径 -->
+        <div style="-webkit-app-region: drag; flex: 1; display: flex; align-items: center; height: 100%; min-width: 0;">
+            <div style="-webkit-app-region: no-drag; display: flex; align-items: center; gap: 6px; flex: 1; max-width: 480px;">
+                <span class="text-[10px] text-slate-500 font-bold whitespace-nowrap">📁 导出</span>
+                <input id="outputPathInput" type="text" class="flex-1 px-2 py-1 text-[11px] bg-slate-950 border border-slate-800 rounded text-slate-300 focus:outline-none focus:border-blue-500 min-w-0" placeholder="选择导出路径...">
+                <button id="selectFolderBtn" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[10px] font-bold transition whitespace-nowrap">选择</button>
+            </div>
+        </div>
+        <!-- 右侧：更新状态 + 窗口按钮 -->
+        <div style="-webkit-app-region: no-drag; display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+            <span id="updateStatusIndicator" class="hidden text-[10px] text-blue-400 font-bold flex items-center px-2 py-1 rounded-lg bg-blue-950/40 border border-blue-800/40 whitespace-nowrap"></span>
+            <button id="minBtn" class="w-7 h-7 rounded-full border-none bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition flex items-center justify-center text-[10px]">—</button>
+            <button id="closeBtn" class="w-7 h-7 rounded-full border-none bg-red-950/40 text-red-400 hover:bg-red-600 hover:text-white transition flex items-center justify-center text-xs">×</button>
+        </div>
+    </div>
+    
+    <!-- 主体容器 -->
+    <div class="max-w-7xl mx-auto pt-14">
+
+        <!-- 选项卡导航 -->
+        <div class="flex gap-2 mb-6" style="-webkit-app-region: no-drag;">
+            <button class="tab-btn active px-6 py-2.5 rounded-xl text-sm font-bold text-slate-300" data-tab="export">⚙️ 三版导出</button>
+            <button class="tab-btn px-6 py-2.5 rounded-xl text-sm font-bold text-slate-400" data-tab="watermark">🎨 智能水印</button>
+            <button class="tab-btn px-6 py-2.5 rounded-xl text-sm font-bold text-slate-400" data-tab="cursor">🖱️ 金手指指针</button>
+        </div>
+
+        <!-- ================= 面板 1：三版导出面板 ================= -->
+        <div id="panel-export" class="panel active">
+            <div class="glass-card rounded-[28px] p-6 shadow-2xl mb-8 border border-slate-800/80">
+                <div class="flex flex-col lg:flex-row gap-8">
+                    
+                    <div class="lg:w-1/3 space-y-6">
+                        <div>
+                            <h1 class="text-2xl font-black text-white tracking-tight flex items-center gap-2">
+                                视频批量转换 <span class="bg-gradient-to-r from-blue-500 to-indigo-500 text-white text-[10px] px-2.5 py-0.5 rounded-full uppercase font-mono tracking-widest">PRO v5.2</span>
+                            </h1>
+                            <p class="text-slate-400 text-xs mt-1 italic">支持参数持久化与背景同步控制</p>
+                        </div>
+
+                        <!-- 预设管理 -->
+                        <div class="bg-slate-900/50 p-4 rounded-2xl border border-slate-800/60 space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">预设管理</span>
+                                <span id="saveStatus" class="text-[10px] text-green-400 font-medium opacity-0 transition-opacity">已保存配置</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button id="saveConfigBtn" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2 rounded-lg transition shadow-md shadow-blue-900/20">保存当前配置</button>
+                                <button id="resetConfigBtn" class="px-3 bg-slate-800 text-slate-300 text-xs font-bold py-2 rounded-lg hover:bg-red-950/40 hover:text-red-400 transition">重置</button>
+                            </div>
+                        </div>
+
+                        <!-- 全局背景模糊度 -->
+                        <div class="bg-slate-900/50 p-4 rounded-2xl border border-slate-800/60 space-y-2">
+                            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">全局背景模糊度（默认模糊背景）</span>
+                            <div class="space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-[10px] font-bold text-slate-500 uppercase">模糊强度</span>
+                                    <input type="number" id="globalBlurNum" style="-webkit-app-region: no-drag;" class="w-16 bg-slate-950 border border-slate-800 rounded text-[11px] font-mono p-1 text-center text-blue-400 focus:outline-none" min="0" max="100" value="25">
+                                </div>
+                                <input type="range" id="globalBlurRange" style="-webkit-app-region: no-drag;" min="0" max="100" value="50" class="w-full">
+                            </div>
+                        </div>
+
+                        <!-- 拖拽上传区 -->
+                        <div id="dropZone" class="drop-zone rounded-2xl p-6 text-center cursor-pointer group bg-slate-950/40 hover:bg-slate-900/20" style="-webkit-app-region: no-drag;">
+                            <p class="text-sm font-bold text-slate-400 group-hover:text-blue-400 transition">点击或拖入待转换视频</p>
+                            <input type="file" id="videoInput" accept="video/*" multiple class="hidden">
+                        </div>
+
+                        <!-- 操作按纽 -->
+                        <div class="flex gap-3">
+                            <button id="batchExportBtn" class="btn-action flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-blue-900/30 hidden hover:opacity-90" style="-webkit-app-region: no-drag;">🚀 一键导出全部视频</button>
+                            <button id="clearBtn" class="px-5 py-3.5 bg-slate-800 text-slate-400 rounded-xl hover:bg-red-950/40 hover:text-red-400 transition" style="-webkit-app-region: no-drag;">清空列表</button>
+                        </div>
+                    </div>
+
+                    <!-- 联动比例大卡片 -->
+                    <div class="lg:w-2/3 grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-950/40 p-6 rounded-2xl border border-slate-800/60 relative overflow-hidden">
+                        <div id="config-v2" class="relative z-10"></div> 
+                        <div id="config-v3" class="relative z-10 border-t md:border-t-0 md:border-l border-slate-800/40 md:pl-6"></div> 
+                    </div>
+                </div>
+            </div>
+
+            <!-- 转换任务列表 -->
+            <div id="taskList" class="space-y-6">
+                <div id="emptyState" class="text-center py-20 bg-slate-900/20 rounded-[28px] border-2 border-dashed border-slate-800 text-slate-500 font-medium">
+                    暂无活动任务，请添加视频文件开始
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 面板 2：智能水印面板 ================= -->
+        <div id="panel-watermark" class="panel">
+            <div class="glass-card rounded-[28px] p-6 shadow-2xl border border-slate-800/80">
+                
+                <!-- UI 三栏布局：[左侧项目栏] | [中间动态自适应预览] | [下方水印调节] -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    
+                    <!-- 2.1 左侧项目文件栏 (4/12 width) -->
+                    <div class="lg:col-span-4 bg-slate-950/40 p-5 rounded-2xl border border-slate-800/60 flex flex-col h-[520px]">
+                        <!-- 顶栏状态与“清空”按钮 -->
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-sm font-bold text-slate-300 tracking-wider">📁 项目文件列表</span>
+                            <div class="flex items-center gap-2">
+                                <span id="wmFilesCount" class="text-[10px] bg-indigo-950 text-indigo-400 px-2 py-0.5 rounded-full font-bold">0 个文件</span>
+                                <button id="wmClearListBtn" class="px-2 py-0.5 bg-slate-900 border border-slate-800 hover:bg-red-950/40 hover:text-red-400 text-slate-400 text-[10px] font-bold rounded transition">清空</button>
+                            </div>
+                        </div>
+                        
+                        <!-- 拖放/导入多功能框 -->
+                        <div id="wmDropZone" class="drop-zone rounded-xl p-4 text-center cursor-pointer bg-slate-900/20 hover:bg-slate-900/40 mb-4 flex flex-col justify-center items-center gap-1.5" style="-webkit-app-region: no-drag;">
+                            <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
+                            <p class="text-xs font-bold text-slate-400">导入水印视频项目</p>
+                            <span class="text-[10px] text-slate-500">点击此处或拖入视频文件</span>
+                            <input type="file" id="wmVideoInput" accept="video/*" multiple class="hidden">
+                        </div>
+
+                        <!-- 项目滚动列表 -->
+                        <div id="wmFileList" class="flex-1 overflow-y-auto space-y-2 pr-1">
+                            <!-- 动态加载文件项 -->
+                            <div id="wmFileListEmpty" class="text-center py-20 text-xs text-slate-600 italic">
+                                列表空空如也，请先导入视频
+                            </div>
+                        </div>
+
+                        <!-- 底部快捷指令：拆分后的导出控制 -->
+                        <div class="mt-4 pt-4 border-t border-slate-900 flex gap-2">
+                            <button id="wmSingleExportBtn" class="flex-1 bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 text-xs font-bold py-2.5 rounded-lg transition">🎨 导出单个视频</button>
+                            <button id="wmBatchExportBtn" class="flex-1 bg-gradient-to-r from-indigo-600 to-blue-600 text-white text-xs font-bold py-2.5 rounded-lg shadow-lg shadow-indigo-900/20 hover:opacity-90">🚀 导出全部视频</button>
+                        </div>
+                    </div>
+
+                    <!-- 2.2 中间自适应预览窗口 (8/12 width) -->
+                    <div class="lg:col-span-8 flex flex-col justify-between bg-slate-950/40 p-5 rounded-2xl border border-slate-800/60 h-[520px]">
+                        <div class="flex items-center justify-between border-b border-slate-900 pb-2 mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></span>
+                                <span class="text-xs font-bold text-slate-300">🖥️ 实时水印合成预览</span>
+                            </div>
+                            <span id="currentVideoInfo" class="text-xs text-indigo-400 font-mono">-</span>
+                        </div>
+
+                        <!-- 预览窗口中央区域 (自适应画布) -->
+                        <div class="flex-1 flex items-center justify-center overflow-hidden bg-[#020617] rounded-xl relative">
+                            <!-- 无文件被选择时的 Placeholder -->
+                            <div id="wmPreviewPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10">
+                                <div class="w-16 h-16 rounded-full bg-slate-900/60 border border-slate-800 flex items-center justify-center mb-4">
+                                    <svg class="w-8 h-8 text-indigo-400 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                </div>
+                                <h4 class="text-sm font-bold text-slate-300">暂未选择预览视频</h4>
+                                <p class="text-xs text-slate-500 max-w-xs mt-1">在左侧添加视频并点击，在此即可实时合成、渲染、播放并调试水印相对位置</p>
+                            </div>
+
+                            <!-- 预览画布 -->
+                            <canvas id="wmPreviewCanvas" class="hidden max-h-full max-w-full rounded-lg object-contain"></canvas>
+                        </div>
+                        
+                        <!-- 简易播放进度控制器 -->
+                        <div class="mt-3 flex items-center gap-3">
+                            <button id="wmPlayPauseBtn" class="text-xs font-bold bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 px-3 py-1.5 rounded-lg flex items-center gap-1">
+                                <span>⏸️ 暂停</span>
+                            </button>
+                            <input id="wmTimeline" type="range" min="0" max="100" value="0" class="flex-1 cursor-pointer">
+                            <span id="wmTimeLabel" class="text-xs text-slate-500 font-mono">00:00 / 00:00</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- 2.3 下方水印高级参数调节面板 (纯图片水印模式) -->
+                <div class="mt-6 bg-slate-900/30 p-5 rounded-2xl border border-slate-800/60 space-y-6">
+                    <div class="flex items-center gap-2 border-b border-slate-800 pb-3">
+                        <span class="text-sm font-bold text-slate-300">⚙️ 水印设置</span>
+                        <span class="text-[10px] text-slate-500">（自定义 PNG/JPG 图标水印）</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        
+                        <!-- 左：图片源选择与大小缩放 -->
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">图片水印源</label>
+                                <label class="flex items-center justify-center w-full px-3 py-6 text-xs border border-dashed border-slate-800 bg-slate-950/50 hover:bg-slate-950 rounded-lg cursor-pointer text-slate-400 hover:text-white transition">
+                                    📁 选择水印图片 (PNG/JPG)
+                                    <input type="file" id="wmImgInput" accept="image/*" class="hidden">
+                                </label>
+                                <span id="wmImgName" class="text-[10px] text-slate-500 block truncate mt-2 text-center">目前使用默认水印图</span>
+                            </div>
+                            
+                            <div class="space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-xs font-bold text-slate-500 uppercase">缩放比例 (x0.1 ~ x3.0)</span>
+                                    <span id="wmImgScaleLabel" class="text-xs text-indigo-400 font-mono">x1.0</span>
+                                </div>
+                                <input id="wmImgScaleRange" type="range" min="1" max="30" value="10" class="w-full">
+                            </div>
+                        </div>
+
+                        <!-- 中：相对位置的核心控制器 (智能适配任何比例，并能将水印锚定至指定角落) -->
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">⚓ 智能定位基准 (锚点)</label>
+                                <div class="grid grid-cols-3 gap-1.5 text-center">
+                                    <button data-anchor="top-left" class="wm-anchor-btn py-1.5 text-xs font-bold rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-white">左上</button>
+                                    <button data-anchor="top-right" class="wm-anchor-btn py-1.5 text-xs font-bold rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-white">右上</button>
+                                    <button data-anchor="center" class="wm-anchor-btn py-1.5 text-xs font-bold rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-white">居中</button>
+                                    <button data-anchor="bottom-left" class="wm-anchor-btn active py-1.5 text-xs font-bold rounded-lg border border-indigo-500/40 bg-indigo-950/20 text-indigo-400">左下</button>
+                                    <button data-anchor="bottom-right" class="wm-anchor-btn py-1.5 text-xs font-bold rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-white">右下</button>
+                                    <span class="text-[10px] text-slate-500 flex items-center justify-center">锚点决定方向</span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-xs font-bold text-slate-500 uppercase">横向偏移 (X-Offset)</span>
+                                    <span id="wmXLabel" class="text-xs font-mono text-indigo-400">40px</span>
+                                </div>
+                                <input id="wmXOffset" type="range" min="0" max="500" value="40" class="w-full">
+                            </div>
+
+                            <div class="space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-xs font-bold text-slate-500 uppercase">纵向偏移 (Y-Offset)</span>
+                                    <span id="wmYLabel" class="text-xs font-mono text-indigo-400">40px</span>
+                                </div>
+                                <input id="wmYOffset" type="range" min="0" max="500" value="40" class="w-full">
+                            </div>
+                        </div>
+
+                        <!-- 右：效果微调 -->
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">🎭 材质与微调</label>
+                                <div class="space-y-3 bg-slate-950/50 p-3.5 rounded-xl border border-slate-800">
+                                    <div>
+                                        <div class="flex justify-between items-center mb-1">
+                                            <span class="text-[10px] font-bold text-slate-500">不透明度</span>
+                                            <span id="wmOpacityLabel" class="text-xs font-mono text-indigo-400">80%</span>
+                                        </div>
+                                        <input id="wmOpacity" type="range" min="1" max="100" value="80" class="w-full">
+                                    </div>
+                                    <div>
+                                        <div class="flex justify-between items-center mb-1">
+                                            <span class="text-[10px] font-bold text-slate-500">旋转角度</span>
+                                            <span id="wmRotateLabel" class="text-xs font-mono text-indigo-400">0°</span>
+                                        </div>
+                                        <input id="wmRotate" type="range" min="-180" max="180" value="0" class="w-full">
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[10px] font-bold text-slate-500">透明背景遮罩框</span>
+                                        <input id="wmBgEnable" type="checkbox" class="w-4 h-4 accent-indigo-500 rounded cursor-pointer">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ================= 面板 3：金手指（鼠标指针生成器）面板 ================= -->
+        <div id="panel-cursor" class="panel">
+            <!-- 顶栏状态与工作区同步管理器 -->
+            <div class="glass-card rounded-2xl p-4 mb-6 border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/30 shrink-0">
+                        <i class="fa-solid fa-arrow-pointer text-white text-base"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-slate-100 tracking-wide text-sm flex items-center gap-2">
+                            Mouse Cursor Studio
+                            <span class="text-[10px] bg-indigo-500/20 text-indigo-400 px-2 py-0.5 rounded border border-indigo-500/30 font-mono">ClickPack Sync</span>
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">本地三态鼠标生成器：同步并自动读取本地 ClickPack 文件夹</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <div id="workspace-status" class="flex items-center space-x-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 text-xs">
+                        <span id="workspace-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                        <span id="workspace-text" class="text-slate-300">未连接本地工作区</span>
+                    </div>
+                    <button id="btn-connect-workspace" onclick="connectLocalWorkspace()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-2 rounded-lg transition text-xs flex items-center gap-1.5">
+                        <i class="fa-regular fa-folder-open"></i>选择工作区文件夹
+                    </button>
+                    <button onclick="clearAllDataPrompt()" class="bg-red-950/40 text-red-400 hover:bg-red-900/40 border border-red-800/40 px-3 py-2 rounded-lg transition text-[11px] font-bold">
+                        <i class="fa-solid fa-rotate mr-1"></i>重置工作区
+                    </button>
+                </div>
+            </div>
+
+            <!-- 主工作台：预览画布 与 右侧配置 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+                <!-- 左：中央循环预览监视器 (8/12 width) -->
+                <div class="lg:col-span-8 bg-slate-950/40 p-5 rounded-[28px] border border-slate-800/60 flex flex-col justify-between h-[480px]">
+                    <div class="flex items-center justify-between pb-3 mb-2 border-b border-slate-900">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                            <i class="fa-solid fa-circle text-[8px] text-indigo-500 animate-pulse"></i> 状态循环预览
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <span id="current-state-badge" class="bg-indigo-500/20 text-indigo-300 px-2.5 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase">Default</span>
+                            <span class="bg-slate-900 px-2 py-0.5 rounded text-[10px] text-slate-500">自适应分辨率</span>
+                        </div>
+                    </div>
+
+                    <!-- 主播放视窗 -->
+                    <div class="flex-1 relative flex items-center justify-center overflow-hidden bg-slate-950 rounded-2xl border border-slate-900/60 checkerboard-bg">
+                        <!-- 预加载蒙层 -->
+                        <div id="canvas-loader" class="absolute inset-0 bg-slate-950/90 z-20 flex flex-col items-center justify-center space-y-4 hidden">
+                            <div class="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+                            <p class="text-sm text-slate-300 font-medium">加载中...</p>
+                        </div>
+
+                        <!-- 空画布引导 -->
+                        <div id="empty-canvas-view" class="absolute inset-0 z-10 flex flex-col items-center justify-center space-y-4 text-center p-6 bg-slate-950/40">
+                            <div class="w-14 h-14 rounded-2xl bg-slate-900 flex items-center justify-center border border-slate-800 shadow-inner text-indigo-500">
+                                <i class="fa-solid fa-wand-magic-sparkles text-xl"></i>
+                            </div>
+                            <div class="max-w-md">
+                                <h3 class="text-sm font-bold text-slate-200">当前状态未载入序列帧</h3>
+                                <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">
+                                    请在下方的【监视器】对应的状态模块中，拖入或点击导入一组序列 PNG 图标，系统将自动开始测试，并实时同步到 ClickPack。
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- 实际动画显示 Canvas -->
+                        <div id="player-canvas-container" class="w-full h-full relative flex items-center justify-center hidden">
+                            <div id="canvas-wrapper" class="relative flex items-center justify-center">
+                                <canvas id="animation-canvas" class="drop-shadow-lg pointer-events-none"></canvas>
+                                
+                                <!-- 逻辑热点 (Hotspot) 十字准星 -->
+                                <div id="hotspot-crosshair" class="absolute w-6 h-6 flex items-center justify-center pointer-events-none transition-all duration-75">
+                                    <div class="absolute w-full h-[1px] bg-red-500"></div>
+                                    <div class="absolute h-full w-[1px] bg-red-500"></div>
+                                    <div class="w-1.5 h-1.5 rounded-full border border-white bg-red-500"></div>
+                                </div>
+                            </div>
+
+                            <!-- 悬浮当前信息覆盖层 -->
+                            <div class="absolute bottom-4 left-4 bg-slate-950/90 backdrop-blur border border-slate-800 rounded-lg px-3 py-1.5 text-xs font-mono space-y-0.5 z-10">
+                                <div class="flex justify-between gap-4"><span class="text-slate-500">尺寸分辨率:</span><span id="stat-resolution" class="text-slate-300">-</span></div>
+                                <div class="flex justify-between gap-4"><span class="text-slate-500">序列长度:</span><span id="stat-total" class="text-emerald-400">-</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右：当前配置参数面板 (4/12 width) -->
+                <div class="lg:col-span-4 bg-slate-950/40 p-5 rounded-[28px] border border-slate-800/60 flex flex-col justify-between h-[480px] overflow-y-auto">
+                    <div class="space-y-5">
+                        <!-- 方案改名 -->
+                        <div class="bg-slate-900/50 p-3.5 rounded-xl border border-slate-800/60 space-y-2">
+                            <label class="block text-[10px] font-bold text-indigo-400 uppercase tracking-wider">方案改名</label>
+                            <div class="relative">
+                                <input type="text" id="cfg-name-input" oninput="updateActiveConfigName(this.value)" 
+                                       class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-3 pr-8 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 font-semibold transition"
+                                       placeholder="请输入方案名称">
+                                <div class="absolute right-2.5 top-2.5 text-slate-500 text-[10px]">
+                                    <i class="fa-solid fa-pen"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 指针参数 -->
+                        <div class="space-y-4">
+                            <!-- 播放帧率 -->
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">播放帧率 (FPS)</label>
+                                    <span id="fps-val" class="text-xs font-mono font-bold text-indigo-400">24 FPS</span>
+                                </div>
+                                <input type="range" id="fps-slider" min="1" max="60" value="24" oninput="updateActiveConfigFPS(this.value)"
+                                       class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                            </div>
+
+                            <!-- 鼠标点击热点 -->
+                            <div class="space-y-3">
+                                <div class="flex justify-between items-center">
+                                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">鼠标逻辑热点 (Hotspot)</label>
+                                    <span class="text-[9px] text-slate-500">物理像素坐标点</span>
+                                </div>
+                                
+                                <div>
+                                    <div class="flex justify-between text-[11px] mb-1">
+                                        <span class="text-slate-400">Hotspot X (横轴)</span>
+                                        <span id="hotspot-x-val" class="text-indigo-400 font-mono font-bold">0 px</span>
+                                    </div>
+                                    <input type="range" id="hotspot-x-slider" min="0" max="128" value="0" oninput="updateHotspot('x', this.value)"
+                                           class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                                </div>
+
+                                <div>
+                                    <div class="flex justify-between text-[11px] mb-1">
+                                        <span class="text-slate-400">Hotspot Y (纵轴)</span>
+                                        <span id="hotspot-y-val" class="text-indigo-400 font-mono font-bold">0 px</span>
+                                    </div>
+                                    <input type="range" id="hotspot-y-slider" min="0" max="128" value="0" oninput="updateHotspot('y', this.value)"
+                                           class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                                </div>
+                            </div>
+
+                            <!-- 动画循环模式 -->
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">播放循环模式</label>
+                                <div class="flex rounded-lg bg-slate-900 p-1 border border-slate-800 text-[11px] w-full">
+                                    <button onclick="player.setLoopMode('once')" id="loop-btn-once" class="flex-1 py-1.5 rounded transition text-slate-400 font-medium hover:text-white">单次</button>
+                                    <button onclick="player.setLoopMode('loop')" id="loop-btn-loop" class="flex-1 py-1.5 rounded transition bg-indigo-600 text-white font-medium">循环</button>
+                                    <button onclick="player.setLoopMode('pingpong')" id="loop-btn-pingpong" class="flex-1 py-1.5 rounded transition text-slate-400 font-medium hover:text-white">往返</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 离线方案备份 -->
+                    <div class="pt-4 border-t border-slate-900 mt-4 space-y-2">
+                        <button onclick="exportSchemeZip()" class="w-full bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-200 hover:text-white py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-file-zipper text-indigo-400"></i>
+                            <span>打包下载方案 ZIP</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部：监视器状态组与并列导入管理 -->
+            <div class="glass-card rounded-[28px] p-6 border border-slate-800/80 flex flex-col shrink-0">
+                <div class="border-b border-slate-900 pb-3 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <span class="text-xs font-bold tracking-wider text-indigo-400 uppercase flex items-center gap-2">
+                            <i class="fa-solid fa-desktop text-xs"></i> 监视器 (Monitors)
+                        </span>
+                        <span class="text-slate-700 hidden sm:inline">|</span>
+                        
+                        <!-- 方案快捷管理切换 -->
+                        <div class="flex items-center space-x-2" id="bottom-presets-container">
+                            <span class="text-[11px] text-slate-400 font-semibold">当前方案：</span>
+                            <select id="config-selector" onchange="switchConfig(this.value)" class="bg-slate-900 border border-slate-800 text-xs text-slate-200 rounded px-2.5 py-1 focus:outline-none focus:border-indigo-500 font-medium cursor-pointer">
+                                <!-- 动态加载方案 -->
+                            </select>
+                            <button onclick="createNewConfig()" class="text-[11px] text-indigo-400 hover:text-indigo-300 ml-2 flex items-center gap-1 font-bold">
+                                <i class="fa-solid fa-plus text-[10px]"></i> 新建方案
+                            </button>
+                            <button onclick="deleteActiveConfig()" class="text-[11px] text-red-500 hover:text-red-400 ml-2 flex items-center gap-1 font-bold">
+                                <i class="fa-solid fa-trash-can text-[10px]"></i> 删除
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <span class="text-[10px] text-slate-500">点击选中对应的状态卡片，可在上方实时预览，支持在卡片内直接拖拽上传或点击导入。</span>
+                </div>
+
+                <!-- 3组并列帧组展示 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="monitor-groups-container">
+                    <!-- 动态生成 Default, LeftClick, RightClick 三大并列板 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 全局背景媒体元素 -->
+    <video id="global-bg-video-v2" muted loop playsinline class="hidden"></video>
+    <video id="global-bg-video-v3" muted loop playsinline class="hidden"></video>
+
+    <!-- 隐藏的 input 上传节点 (金手指模块专享) -->
+    <input type="file" id="uploader-Default" multiple accept="image/png" class="hidden" onchange="handleStateUpload('Default', this.files)">
+    <input type="file" id="uploader-LeftClick" multiple accept="image/png" class="hidden" onchange="handleStateUpload('LeftClick', this.files)">
+    <input type="file" id="uploader-RightClick" multiple accept="image/png" class="hidden" onchange="handleStateUpload('RightClick', this.files)">
+
+    <!-- 右下角悬浮：应用按钮 (指针效果全屏演示，仅在金手指面板显示时，在JS中动态切换) -->
+    <div class="fixed bottom-6 right-6 z-40 hidden" id="theaterModeFloatingBtn">
+        <button onclick="enterTheaterMode()" class="glow-btn bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105" title="点击启动全屏替换效果演示">
+            <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
+            <span class="tracking-wider text-xs">应用指针效果</span>
+        </button>
+    </div>
+
+    <!-- 演示测试全屏覆盖层 (金手指全屏模拟沙盒) -->
+    <div id="theater-overlay" class="fixed inset-0 bg-black/95 z-50 flex flex-col items-center justify-center opacity-0 pointer-events-none transition-all duration-300 cursor-none">
+        <!-- 退出提示 -->
+        <div class="absolute top-6 left-6 right-6 flex justify-between items-center z-50 pointer-events-auto">
+            <div class="flex items-center space-x-3 bg-gray-900/90 border border-gray-800 rounded-xl px-4 py-2 text-xs backdrop-blur">
+                <div class="w-2.5 h-2.5 bg-indigo-500 rounded-full animate-ping"></div>
+                <span class="font-semibold text-gray-200">鼠标体验区：移动(Default) | 左击(LeftClick) | 右击(RightClick)</span>
+                <span class="text-gray-500">|</span>
+                <span class="text-gray-400 font-mono">按 Esc 键或点击右侧退出</span>
+            </div>
+            <button onclick="exitTheaterMode()" class="bg-gray-900 hover:bg-red-950/80 text-gray-400 hover:text-red-400 border border-gray-800 hover:border-red-900/50 px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center space-x-2 cursor-pointer">
+                <i class="fa-solid fa-arrow-left-long"></i>
+                <span>退出演示</span>
+            </button>
+        </div>
+
+        <div class="text-center space-y-4 max-w-lg pointer-events-none select-none">
+            <h2 class="text-3xl font-extrabold text-white tracking-wide font-mono">三态鼠标实时沙盒</h2>
+            <p class="text-sm text-gray-400 leading-relaxed">您的实体指针已在此区域完全替换为动画！请在此面板中做任意移动、点击，以验证热点位置对准与帧率平滑度。</p>
+            <div class="flex justify-center space-x-4 pt-4">
+                <div class="px-3 py-1.5 rounded-lg border border-gray-800 bg-gray-900/50 text-xs text-gray-400">Default 帧数: <span id="th-def-cnt" class="text-indigo-400 font-mono">0</span></div>
+                <div class="px-3 py-1.5 rounded-lg border border-gray-800 bg-gray-900/50 text-xs text-gray-400">LeftClick 帧数: <span id="th-l-cnt" class="text-indigo-400 font-mono">0</span></div>
+                <div class="px-3 py-1.5 rounded-lg border border-gray-800 bg-gray-900/50 text-xs text-gray-400">RightClick 帧数: <span id="th-r-cnt" class="text-indigo-400 font-mono">0</span></div>
+            </div>
+        </div>
+
+        <!-- 悬浮微型浮动测试指针 (全屏遮罩专用) -->
+        <div id="theater-hover-cursor" class="fixed pointer-events-none w-16 h-16 origin-top-left z-[99999] hidden">
+            <canvas id="theater-cursor-canvas" class="w-full h-full object-contain"></canvas>
+        </div>
+    </div>
+
+    <!-- 自定义通知浮窗 (取代 alert) -->
+    <div id="toast-container" class="fixed top-6 left-1/2 transform -translate-x-1/2 z-50 flex flex-col space-y-2 pointer-events-none animate-bounce"></div>
+
+    <!-- 弹窗确认模态框 (取代 confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="bg-gray-950 border border-gray-800 rounded-2xl p-6 max-w-sm w-full mx-4 shadow-2xl transform scale-95 transition-transform duration-300 space-y-4">
+            <div class="flex items-center space-x-3 text-amber-500">
+                <i class="fa-solid fa-circle-exclamation text-2xl"></i>
+                <h3 class="text-base font-bold text-gray-200">操作确认</h3>
+            </div>
+            <p id="confirm-modal-text" class="text-sm text-gray-400">您确认要进行此操作吗？</p>
+            <div class="flex justify-end space-x-3">
+                <button id="confirm-btn-cancel" class="bg-gray-900 hover:bg-gray-800 border border-gray-800 hover:border-gray-700 px-4 py-2 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition cursor-pointer">取消</button>
+                <button id="confirm-btn-ok" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-lg text-xs font-semibold text-white transition cursor-pointer">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 授权唤醒重连模态框 -->
+    <div id="auth-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[60] flex items-center justify-center hidden">
+        <div class="bg-gray-950 border border-gray-800 rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl text-center space-y-6">
+            <div class="w-16 h-16 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mx-auto shadow-inner shadow-indigo-500/10">
+                <i class="fa-solid fa-folder-tree text-3xl"></i>
+            </div>
+            <div class="space-y-2">
+                <h3 class="text-lg font-bold text-white">重新建立本地连接授权</h3>
+                <p class="text-xs text-gray-400 leading-relaxed">
+                    检测到您上次连接的工作区。由于浏览器的安全策略沙箱，每次重新打开此网页，都需要用户手动触发文件系统的授权恢复。
+                </p>
+            </div>
+            <div class="bg-gray-900/50 border border-gray-800/80 p-3 rounded-xl text-left font-mono text-[11px] text-gray-400 flex items-center space-x-2">
+                <i class="fa-solid fa-hashtag text-indigo-500"></i>
+                <span class="truncate">路径句柄缓存: <span id="auth-folder-name" class="text-indigo-400">/ClickPack</span></span>
+            </div>
+            <div class="flex flex-col space-y-2.5">
+                <button onclick="restoreWorkspacePermission()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs transition shadow-lg shadow-indigo-600/20">
+                    <i class="fa-solid fa-lock-open mr-1"></i> 授权恢复连接
+                </button>
+                <button onclick="skipAuthAndStart()" class="w-full bg-transparent hover:bg-gray-900 border border-gray-800 text-gray-400 hover:text-gray-200 py-2.5 rounded-xl text-xs transition">
+                    仅进入网页（使用本地内存）
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主板模板 -->
+    <template id="config-template">
+        <div class="space-y-6">
+            <div class="flex items-center justify-between">
+                <span class="text-sm font-black text-slate-300 tracking-wider" data-label>比例设置</span>
+                <label class="text-[10px] text-blue-400 font-bold cursor-pointer bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800 hover:bg-slate-800 transition">
+                    上传背景 (图/视频)
+                    <input type="file" accept="image/*,video/*" class="hidden" data-bg-input>
+                </label>
+            </div>
+            
+            <div id="bg-info" class="text-[10px] text-slate-500 truncate max-w-[200px]">当前背景: 默认模糊</div>
+
+            <div class="space-y-5">
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] font-bold text-slate-500 uppercase">X 轴偏移</span>
+                        <input type="number" class="w-16 bg-slate-950 border border-slate-800 rounded text-[11px] font-mono p-1 text-center text-blue-400 focus:outline-none" data-num-x>
+                    </div>
+                    <input type="range" min="-1000" max="1000" value="0" class="w-full" data-range-x>
+                </div>
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] font-bold text-slate-500 uppercase">Y 轴偏移</span>
+                        <input type="number" class="w-16 bg-slate-950 border border-slate-800 rounded text-[11px] font-mono p-1 text-center text-blue-400 focus:outline-none" data-num-y>
+                    </div>
+                    <input type="range" min="-1000" max="1000" value="0" class="w-full" data-range-y>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const taskList = document.getElementById('taskList');
+        const batchExportBtn = document.getElementById('batchExportBtn');
+        const saveConfigBtn = document.getElementById('saveConfigBtn');
+        const saveStatus = document.getElementById('saveStatus');
+
+        // --- 全局参数状态 ---
+        const globalSettings = {
+            globalBlurLevel: 25,
+            v1: { name: '9:16 竖屏', width: 1080, height: 1920, offsetX: 0, offsetY: 0, bgType: 'blur' },
+            v2: { name: '1:1 正方形', width: 1080, height: 1080, offsetX: 0, offsetY: 0, bgType: 'blur', fileName: '' },
+            v3: { name: '16:9 横屏', width: 1920, height: 1080, offsetX: 0, offsetY: 0, bgType: 'blur', fileName: '' }
+        };
+
+        // --- 全局模糊度联动逻辑 ---
+        const globalBlurRange = document.getElementById('globalBlurRange');
+        const globalBlurNum = document.getElementById('globalBlurNum');
+
+        const syncGlobalBlur = (val) => {
+            globalSettings.globalBlurLevel = parseInt(val) || 25;
+            globalBlurRange.value = val;
+            globalBlurNum.value = val;
+            document.querySelectorAll('canvas:not(#wmPreviewCanvas):not(#animation-canvas):not(#theater-cursor-canvas)').forEach(canvas => {
+                const video = canvas.closest('.grid')?.querySelector('video') || document.querySelector('video[originFile]');
+                if (video) {
+                    const key = canvas.closest('div').parentElement.id.split('-')[0];
+                    if (globalSettings[key]) {
+                        drawFrame(video, canvas, canvas.getContext('2d'), globalSettings[key]);
+                    }
+                }
+            });
+        };
+
+        globalBlurRange.oninput = (e) => syncGlobalBlur(e.target.value);
+        globalBlurNum.oninput = (e) => syncGlobalBlur(e.target.value);
+        syncGlobalBlur(globalSettings.globalBlurLevel);
+
+        // --- 初始化配置面板 ---
+        ['v2', 'v3'].forEach(key => {
+            const container = document.getElementById(`config-${key}`);
+            const temp = document.getElementById('config-template').content.cloneNode(true);
+            const setting = globalSettings[key];
+            
+            temp.querySelector('[data-label]').innerText = setting.name;
+            const rx = temp.querySelector('[data-range-x]');
+            const ry = temp.querySelector('[data-range-y]');
+            const nx = temp.querySelector('[data-num-x]');
+            const ny = temp.querySelector('[data-num-y]');
+            const bgIn = temp.querySelector('[data-bg-input]');
+            const bgInfo = temp.querySelector('#bg-info');
+
+            const syncX = (val) => { setting.offsetX = parseInt(val) || 0; rx.value = val; nx.value = val; };
+            const syncY = (val) => { setting.offsetY = parseInt(val) || 0; ry.value = val; ny.value = val; };
+
+            rx.oninput = (e) => syncX(e.target.value);
+            nx.oninput = (e) => syncX(e.target.value);
+            ry.oninput = (e) => syncY(e.target.value);
+            ny.oninput = (e) => syncY(e.target.value);
+            
+            bgIn.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                setting.bgPath = file.path; 
+                setting.fileName = file.name;
+
+                bgInfo.innerText = `当前背景: ${file.name}`;
+                const url = URL.createObjectURL(file);
+                if (file.type.startsWith('image/')) {
+                    const img = new Image(); img.src = url;
+                    img.onload = () => { setting.bgSource = img; setting.bgType = 'image'; URL.revokeObjectURL(url); };
+                } else {
+                    const video = document.getElementById(`global-bg-video-${key}`);
+                    video.src = url; video.play();
+                    video.onloadedmetadata = () => URL.revokeObjectURL(url);
+                    setting.bgSource = video; setting.bgType = 'video';
+                }
+            };
+
+            setting.dom = { rx, ry, nx, ny, bgInfo };
+            syncX(0); syncY(0);
+            container.appendChild(temp);
+        });
+
+        // --- 持久化逻辑 ---
+        saveConfigBtn.onclick = () => {
+            const data = {
+                globalBlurLevel: globalSettings.globalBlurLevel, 
+                v2: { offsetX: globalSettings.v2.offsetX, offsetY: globalSettings.v2.offsetY, fileName: globalSettings.v2.fileName },
+                v3: { offsetX: globalSettings.v3.offsetX, offsetY: globalSettings.v3.offsetY, fileName: globalSettings.v3.fileName }
+            };
+            localStorage.setItem('video_converter_config', JSON.stringify(data));
+            saveStatus.style.opacity = 1;
+            setTimeout(() => saveStatus.style.opacity = 0, 2000);
+        };
+
+        function loadConfig() {
+            const saved = localStorage.getItem('video_converter_config');
+            if (!saved) return;
+            const data = JSON.parse(saved);
+            Object.keys(data).forEach(key => {
+                const s = globalSettings[key];
+                if (!s) return;
+                const d = data[key];
+                s.offsetX = d.offsetX;
+                s.offsetY = d.offsetY;
+                s.fileName = d.fileName || '';
+                
+                s.dom.rx.value = d.offsetX;
+                s.dom.nx.value = d.offsetX;
+                s.dom.ry.value = d.offsetY;
+                s.dom.ny.value = d.offsetY;
+                if (s.fileName) s.dom.bgInfo.innerText = `配置背景: ${s.fileName} (请重新上传)`;
+            });
+        }
+
+        // --- 核心文件处理逻辑 ---
+        dropZone.onclick = async () => {
+            if (window.electronAPI) {
+                const paths = await window.electronAPI.selectVideoFiles();
+                if (!paths || paths.length === 0) return;
+                document.getElementById('emptyState').classList.add('hidden');
+                batchExportBtn.classList.remove('hidden');
+                paths.forEach(filePath => {
+                    createVideoTask({ path: filePath, name: filePath.split(/[/\\]/).pop() });
+                });
+            } else {
+                document.getElementById('videoInput').click();
+            }
+        };
+        document.getElementById('videoInput').onchange = (e) => {
+            const files = Array.from(e.target.files);
+            if(files.length > 0) {
+                document.getElementById('emptyState').classList.add('hidden');
+                batchExportBtn.classList.remove('hidden');
+                files.forEach(f => {
+                    createVideoTask({ path: URL.createObjectURL(f), name: f.name });
+                });
+            }
+        };
+
+        dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); };
+        dropZone.ondragleave = () => dropZone.classList.remove('drag-over');
+        dropZone.ondrop = handleDrop;
+
+        function handleDrop(e) {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            const files = e.dataTransfer.files;
+            const validFiles = [];
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (file.type.startsWith('video/')) {
+                    validFiles.push({
+                        path: file.path || URL.createObjectURL(file),
+                        name: file.name
+                    });
+                }
+            }
+            if (validFiles.length === 0) return;
+            document.getElementById('emptyState').classList.add('hidden');
+            batchExportBtn.classList.remove('hidden');
+            validFiles.forEach(createVideoTask);
+        }
+
+        function createVideoTask(fileInfo) {
+            const filePath = fileInfo.path;
+            const fileName = fileInfo.name;
+            const taskId = 'task-' + Math.random().toString(36).substr(2, 9);
+            const taskEl = document.createElement('div');
+
+            taskEl.className = 'bg-slate-900/50 rounded-2xl p-6 shadow-xl border border-slate-800';
+            taskEl.innerHTML = `
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
+                    <div class="flex-1 w-full">
+                        <h3 class="font-bold text-slate-100 tracking-tight text-sm truncate">${fileName}</h3>
+                        <div class="w-full bg-slate-950 h-2 rounded-full mt-3 overflow-hidden border border-slate-800/40">
+                            <div id="${taskId}-progress" class="progress-fill w-0"></div>
+                        </div>
+                    </div>
+                    <button id="${taskId}-exportBtn" class="task-export-btn w-full sm:w-auto bg-slate-100 text-slate-900 px-6 py-2.5 rounded-xl text-xs font-bold hover:bg-white transition shadow-lg shrink-0">导出三版</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="${taskId}-previews"></div>
+            `;
+            taskList.prepend(taskEl);
+
+            const video = document.createElement('video');
+            video.src = filePath;
+            video.muted = true;
+            video.loop = true;
+            video.play();
+            if (filePath.startsWith('blob:')) {
+                video.onloadedmetadata = () => URL.revokeObjectURL(filePath);
+            }
+            video.originFile = { path: filePath, name: fileName };
+
+            const canvases = [];
+            ['v1', 'v2', 'v3'].forEach(key => {
+                const conf = globalSettings[key];
+                const container = document.createElement('div');
+                container.className = "flex flex-col items-center justify-center bg-slate-950/60 p-3 rounded-xl border border-slate-800/50";
+                const canvas = document.createElement('canvas');
+                canvas.width = conf.width; canvas.height = conf.height;
+                container.appendChild(canvas);
+                
+                const label = document.createElement('span');
+                label.className = "text-[10px] text-slate-500 mt-2 font-mono";
+                label.innerText = `${conf.name} (${conf.width}x${conf.height})`;
+                container.appendChild(label);
+
+                document.getElementById(`${taskId}-previews`).appendChild(container);
+                canvases.push({ canvas, key, ctx: canvas.getContext('2d', { alpha: false }) });
+            });
+
+            const render = () => {
+                if (video.paused && video.ended) return;
+                canvases.forEach(item => drawFrame(video, item.canvas, item.ctx, globalSettings[item.key]));
+                requestAnimationFrame(render);
+            };
+            render();
+
+            document.getElementById(`${taskId}-exportBtn`).onclick = async (e) => {
+                const btn = e.currentTarget;
+                const progressBar = document.getElementById(`${taskId}-progress`);
+
+                btn.disabled = true;
+                btn.innerText = "FFmpeg 转码中...";
+                progressBar.style.width = "10%";
+
+                try {
+                    if (!window.electronAPI) {
+                        alert("运行环境错误：不是 Electron 环境，仅展示前端界面！");
+                        progressBar.style.width = "100%";
+                        btn.innerText = "✅ 模拟完成";
+                        return;
+                    }
+
+                    const inputPath = video.originFile.path;
+                    const outputDir = document.getElementById('outputPathInput').value.trim();
+
+                    if (!outputDir) {
+                        alert("请输入导出目录！");
+                        btn.disabled = false;
+                        btn.innerText = "导出三版";
+                        return;
+                    }
+
+                    const tasks = [
+                        { key: "v1", name: "9x16", w: 1080, h: 1920 },
+                        { key: "v2", name: "1x1", w: 1080, h: 1080 },
+                        { key: "v3", name: "16x9", w: 1920, h: 1080 }
+                    ].map(t => {
+                        const s = globalSettings[t.key];
+                        return {
+                            taskId: taskId + t.key,
+                            inputPath: inputPath,
+                            outputDir: outputDir,
+                            fileName: fileName.replace(/\.\w+$/, "_" + t.name + ".mp4"),
+                            width: t.w,
+                            height: t.h,
+                            offsetX: s.offsetX,
+                            offsetY: s.offsetY,
+                            bgType: s.bgType,
+                            bgPath: s.bgPath,
+                            globalBlurLevel: globalSettings.globalBlurLevel,
+                        };
+                    });
+
+                    window.electronAPI.onConvertProgress((data) => {
+                        const pb = document.getElementById(`${data.taskId.split('v')[0]}-progress`);
+                        if (pb) {
+                            let p = Math.min(100, data.percent || 0);
+                            pb.style.width = p + "%";
+                        }
+                    });
+
+                    for (let task of tasks) {
+                        await window.electronAPI.convertVideo(task);
+                    }
+
+                    progressBar.style.width = "100%";
+                    btn.innerText = "✅ 导出完成";
+                    btn.className = "task-export-btn w-full sm:w-auto bg-green-600 text-white px-6 py-2.5 rounded-xl text-xs font-bold shadow-lg";
+
+                } catch (err) {
+                    console.error(err);
+                    btn.innerText = "❌ 失败";
+                    btn.className = "task-export-btn w-full sm:w-auto bg-red-600 text-white px-6 py-2.5 rounded-xl text-xs font-bold shadow-lg";
+                    alert("转码失败：\n" + err.message);
+                } finally {
+                    btn.disabled = false;
+                }
+            };
+        }
+
+        function drawFrame(video, canvas, ctx, setting) {
+            const vW = video.videoWidth, vH = video.videoHeight;
+            if (!vW || !vH) return;
+            const vR = vW / vH, tR = canvas.width / canvas.height;
+
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+
+            // 1. 背景层
+            if (setting.bgType === 'image' || setting.bgType === 'video') {
+                const src = setting.bgSource;
+                if(src) {
+                    const sW = (setting.bgType === 'video') ? src.videoWidth : src.width;
+                    const sH = (setting.bgType === 'video') ? src.videoHeight : src.height;
+                    const sR = sW / sH;
+                    let dW, dH;
+                    if (sR > tR) { dH = canvas.height; dW = dH * sR; }
+                    else { dW = canvas.width; dH = dW / sR; }
+                    ctx.drawImage(src, (canvas.width - dW) / 2, (canvas.height - dH) / 2, dW, dH);
+                }
+            } else {
+                ctx.save();
+                const blurValue = globalSettings.globalBlurLevel / 2;
+                ctx.filter = `blur(${blurValue}px) brightness(0.35)`;
+                
+                let bW, bH;
+                if (vR > tR) { bH = canvas.height; bW = bH * vR; }
+                else { bW = canvas.width; bH = bW / vR; }
+                ctx.drawImage(video, (canvas.width - bW) / 2 - 60, (canvas.height - bH) / 2 - 60, bW + 120, bH + 120);
+                ctx.restore();
+            }
+
+            // 2. 主体层
+            let mW, mH;
+            if (vR > tR) { mW = canvas.width; mH = mW / vR; }
+            else { mH = canvas.height; mW = mH * vR; }
+            ctx.drawImage(video, (canvas.width - mW) / 2 + setting.offsetX, (canvas.height - mH) / 2 + setting.offsetY, mW, mH);
+        }
+
+        batchExportBtn.onclick = () => document.querySelectorAll('.task-export-btn:not(:disabled)').forEach((b, i) => setTimeout(() => b.click(), i * 350));
+        
+        // ==========================================
+        //         🎨 水印处理板块 (高级 UI 驱动)
+        // ==========================================
+        const wmVideoInput = document.getElementById('wmVideoInput');
+        const wmDropZone = document.getElementById('wmDropZone');
+        const wmFileList = document.getElementById('wmFileList');
+        let wmFileListEmpty = document.getElementById('wmFileListEmpty');
+        const wmFilesCount = document.getElementById('wmFilesCount');
+        const wmPreviewPlaceholder = document.getElementById('wmPreviewPlaceholder');
+        const wmPreviewCanvas = document.getElementById('wmPreviewCanvas');
+        const wmPlayPauseBtn = document.getElementById('wmPlayPauseBtn');
+        const wmTimeline = document.getElementById('wmTimeline');
+        const wmTimeLabel = document.getElementById('wmTimeLabel');
+        const currentVideoInfo = document.getElementById('currentVideoInfo');
+
+        // 水印控制参数
+        const wmConfig = {
+            type: 'img', // 纯图片水印模式
+            imgSource: null,
+            imgPath: '',
+            imgName: '默认图片',
+            imgScale: 1.0,
+            anchor: 'bottom-left', // 'top-left'|'top-right'|'center'|'bottom-left'|'bottom-right'
+            xOffset: 40,
+            yOffset: 40,
+            opacity: 80,
+            rotate: 0,
+            bgEnable: false
+        };
+
+        let wmProjectList = []; // 存放所有导入的水印视频项目
+        let activeWmProject = null; // 当前正在预览的视频
+        let previewVideoEl = document.createElement('video'); // 隐藏的渲染源
+        previewVideoEl.muted = true;
+        previewVideoEl.loop = true;
+
+        // 生成内置默认水印小图片 (SVG Base64)，防止用户初始没上传图片时显示空白
+        const defaultWmImg = new Image();
+        defaultWmImg.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='40' viewBox='0 0 120 40'><rect width='120' height='40' fill='%238b5cf6' rx='8'/><text x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-size='11' font-weight='bold'>TeeWee LOGO</text></svg>";
+        wmConfig.imgSource = defaultWmImg;
+
+        // 点击上传文件
+        wmDropZone.onclick = () => {
+            if (window.electronAPI) {
+                // 如果是Electron环境，选择本地文件
+                window.electronAPI.selectVideoFiles().then(paths => {
+                    if (paths && paths.length > 0) {
+                        paths.forEach(p => addWmProject(p, p.split(/[/\\]/).pop()));
+                    }
+                });
+            } else {
+                wmVideoInput.click();
+            }
+        };
+
+        wmVideoInput.onchange = (e) => {
+            const files = Array.from(e.target.files);
+            files.forEach(file => {
+                const path = URL.createObjectURL(file);
+                addWmProject(path, file.name);
+            });
+        };
+
+        // 拖拽导入
+        wmDropZone.ondragover = (e) => { e.preventDefault(); wmDropZone.classList.add('drag-over'); };
+        wmDropZone.ondragleave = () => wmDropZone.classList.remove('drag-over');
+        wmDropZone.ondrop = (e) => {
+            e.preventDefault();
+            wmDropZone.classList.remove('drag-over');
+            const files = e.dataTransfer.files;
+            for(let i=0; i<files.length; i++) {
+                if (files[i].type.startsWith('video/')) {
+                    const path = files[i].path || URL.createObjectURL(files[i]);
+                    addWmProject(path, files[i].name);
+                }
+            }
+        };
+
+        // 添加项目到左侧项目栏
+        function addWmProject(path, name) {
+            wmFileListEmpty.classList.add('hidden');
+            
+            const pId = 'wm-proj-' + Math.random().toString(36).substr(2, 9);
+            const proj = {
+                id: pId,
+                path: path,
+                name: name,
+                duration: 0,
+                width: 1920,
+                height: 1080
+            };
+
+            wmProjectList.push(proj);
+            wmFilesCount.innerText = `${wmProjectList.length} 个文件`;
+
+            // 创建DOM节点
+            const item = document.createElement('div');
+            item.id = pId;
+            item.className = "project-item p-3 rounded-xl border border-slate-900 bg-slate-950/20 hover:bg-slate-900/40 cursor-pointer flex items-center justify-between gap-2";
+            item.innerHTML = `
+                <div class="flex items-center gap-2 overflow-hidden flex-1">
+                    <div class="w-8 h-8 rounded bg-indigo-950 flex items-center justify-center text-indigo-400 shrink-0 text-xs">🎬</div>
+                    <div class="overflow-hidden">
+                        <p class="text-xs font-bold text-slate-300 truncate">${name}</p>
+                        <span class="text-[9px] text-slate-500 font-mono" id="${pId}-dim">1920x1080</span>
+                    </div>
+                </div>
+                <button class="wm-delete-btn text-slate-600 hover:text-red-400 p-1 rounded transition shrink-0">×</button>
+            `;
+
+            // 点击选择项目
+            item.onclick = (e) => {
+                if(e.target.classList.contains('wm-delete-btn')) {
+                    e.stopPropagation();
+                    deleteWmProject(proj.id);
+                    return;
+                }
+                selectWmProject(proj);
+            };
+
+            wmFileList.appendChild(item);
+
+            // 获取视频尺寸
+            const tempVid = document.createElement('video');
+            tempVid.src = path;
+            tempVid.onloadedmetadata = () => {
+                proj.width = tempVid.videoWidth;
+                proj.height = tempVid.videoHeight;
+                proj.duration = tempVid.duration;
+                document.getElementById(`${pId}-dim`).innerText = `${proj.width}x${proj.height} (${Math.round(proj.duration)}s)`;
+                
+                // 如果是第一个添加的文件，默认选择它
+                if (activeWmProject === null) {
+                    selectWmProject(proj);
+                }
+            };
+        }
+
+        // 删除项目
+        function deleteWmProject(id) {
+            const proj = wmProjectList.find(p => p.id === id);
+            wmProjectList = wmProjectList.filter(p => p.id !== id);
+            const dom = document.getElementById(id);
+            if(dom) dom.remove();
+            if (proj && proj.path.startsWith('blob:')) URL.revokeObjectURL(proj.path);
+            
+            wmFilesCount.innerText = `${wmProjectList.length} 个文件`;
+
+            if(wmProjectList.length === 0) {
+                wmFileListEmpty.classList.remove('hidden');
+                activeWmProject = null;
+                previewVideoEl.pause();
+                wmPreviewCanvas.classList.add('hidden');
+                wmPreviewPlaceholder.classList.remove('hidden');
+                currentVideoInfo.innerText = "-";
+            } else if (activeWmProject && activeWmProject.id === id) {
+                selectWmProject(wmProjectList[0]);
+            }
+        }
+
+        // 选中左侧项目并加载到预览区域
+        function selectWmProject(proj) {
+            activeWmProject = proj;
+            
+            // 更新选中状态的高亮
+            document.querySelectorAll('.project-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            const activeDom = document.getElementById(proj.id);
+            if(activeDom) activeDom.classList.add('active');
+
+            // 显示画布
+            wmPreviewPlaceholder.classList.add('hidden');
+            wmPreviewCanvas.classList.remove('hidden');
+
+            // 切换视频源
+            previewVideoEl.src = proj.path;
+            previewVideoEl.play();
+            wmPlayPauseBtn.innerHTML = "<span>⏸️ 暂停</span>";
+
+            currentVideoInfo.innerText = `${proj.width}x${proj.height} | ${proj.name}`;
+            
+            // 重置画布比例尺寸
+            wmPreviewCanvas.width = proj.width;
+            wmPreviewCanvas.height = proj.height;
+        }
+
+        // 绑定播放暂停
+        wmPlayPauseBtn.onclick = () => {
+            if(!activeWmProject) return;
+            if(previewVideoEl.paused) {
+                previewVideoEl.play();
+                wmPlayPauseBtn.innerHTML = "<span>⏸️ 暂停</span>";
+            } else {
+                previewVideoEl.pause();
+                wmPlayPauseBtn.innerHTML = "<span>▶️ 播放</span>";
+            }
+        };
+
+        // 进度条拖拽交互
+        previewVideoEl.ontimeupdate = () => {
+            if(!activeWmProject || previewVideoEl.duration === 0) return;
+            const pct = (previewVideoEl.currentTime / previewVideoEl.duration) * 100;
+            wmTimeline.value = pct;
+            
+            const formatTime = (sec) => {
+                const m = Math.floor(sec / 60).toString().padStart(2, '0');
+                const s = Math.floor(sec % 60).toString().padStart(2, '0');
+                return `${m}:${s}`;
+            };
+            wmTimeLabel.innerText = `${formatTime(previewVideoEl.currentTime)} / ${formatTime(previewVideoEl.duration)}`;
+        };
+
+        wmTimeline.oninput = (e) => {
+            if(!activeWmProject || previewVideoEl.duration === 0) return;
+            const time = (e.target.value / 100) * previewVideoEl.duration;
+            previewVideoEl.currentTime = time;
+        };
+
+        // ==========================================
+        //  实时水印位置计算与 Canvas 渲染器
+        // ==========================================
+        const wmCtx = wmPreviewCanvas.getContext('2d');
+
+        function renderWmFrame() {
+            if (activeWmProject && !previewVideoEl.paused && previewVideoEl.readyState >= 2) {
+                const cW = wmPreviewCanvas.width;
+                const cH = wmPreviewCanvas.height;
+
+                // 1. 绘制底层基础视频帧
+                wmCtx.clearRect(0, 0, cW, cH);
+                wmCtx.drawImage(previewVideoEl, 0, 0, cW, cH);
+
+                // 2. 绘制图片水印层 (带智能相对定位矩阵计算)
+                wmCtx.save();
+                wmCtx.globalAlpha = wmConfig.opacity / 100;
+
+                let targetX = 0;
+                let targetY = 0;
+                let wWidth = 0;
+                let wHeight = 0;
+
+                // 测量水印实际所占空间
+                if (wmConfig.imgSource) {
+                    const img = wmConfig.imgSource;
+                    wWidth = img.width * wmConfig.imgScale;
+                    wHeight = img.height * wmConfig.imgScale;
+                }
+
+                const offsetH = wmConfig.xOffset; // X偏移
+                const offsetV = wmConfig.yOffset; // Y偏移
+
+                // 核心控制算法：根据不同定位基准锚点，计算图片水印在其相对边界处的绝对坐标
+                switch (wmConfig.anchor) {
+                    case 'top-left':
+                        targetX = offsetH;
+                        targetY = offsetV + wHeight;
+                        break;
+                    case 'top-right':
+                        targetX = cW - wWidth - offsetH;
+                        targetY = offsetV + wHeight;
+                        break;
+                    case 'center':
+                        targetX = (cW - wWidth) / 2 + offsetH;
+                        targetY = (cH + wHeight) / 2 + offsetV;
+                        break;
+                    case 'bottom-left':
+                        targetX = offsetH;
+                        targetY = cH - offsetV;
+                        break;
+                    case 'bottom-right':
+                        targetX = cW - wWidth - offsetH;
+                        targetY = cH - offsetV;
+                        break;
+                }
+
+                // 实施旋转矩阵计算 (围绕水印中心点旋转)
+                if (wmConfig.rotate !== 0) {
+                    const centerX = targetX + wWidth / 2;
+                    const centerY = targetY - wHeight / 2;
+                    wmCtx.translate(centerX, centerY);
+                    wmCtx.rotate((wmConfig.rotate * Math.PI) / 180);
+                    wmCtx.translate(-centerX, -centerY);
+                }
+
+                // 实际开始渲染图片
+                if (wmConfig.imgSource) {
+                    // 若开启背景遮罩框
+                    if (wmConfig.bgEnable) {
+                        wmCtx.fillStyle = 'rgba(0,0,0,0.4)';
+                        wmCtx.fillRect(targetX - 8, targetY - wHeight - 8, wWidth + 16, wHeight + 16);
+                    }
+                    wmCtx.drawImage(wmConfig.imgSource, targetX, targetY - wHeight, wWidth, wHeight);
+                }
+
+                wmCtx.restore();
+            }
+            requestAnimationFrame(renderWmFrame);
+        }
+        // 启动独立水印实时预览渲染渲染循环
+        renderWmFrame();
+
+        // ==========================================
+        //  水印参数交互绑定联动
+        // ==========================================
+        const wmImgInput = document.getElementById('wmImgInput');
+        const wmImgName = document.getElementById('wmImgName');
+        const wmImgScaleRange = document.getElementById('wmImgScaleRange');
+        const wmImgScaleLabel = document.getElementById('wmImgScaleLabel');
+        const wmXOffset = document.getElementById('wmXOffset');
+        const wmYOffset = document.getElementById('wmYOffset');
+        const wmXLabel = document.getElementById('wmXLabel');
+        const wmYLabel = document.getElementById('wmYLabel');
+        const wmOpacity = document.getElementById('wmOpacity');
+        const wmOpacityLabel = document.getElementById('wmOpacityLabel');
+        const wmRotate = document.getElementById('wmRotate');
+        const wmRotateLabel = document.getElementById('wmRotateLabel');
+        const wmBgEnable = document.getElementById('wmBgEnable');
+
+        // 上传水印图片
+        wmImgInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            wmImgName.innerText = file.name;
+            wmConfig.imgPath = file.path || '';
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.src = url;
+            img.onload = () => {
+                wmConfig.imgSource = img;
+                URL.revokeObjectURL(url);
+            };
+        };
+
+        // 图片比例缩放
+        wmImgScaleRange.oninput = (e) => {
+            const val = parseFloat(e.target.value) / 10;
+            wmConfig.imgScale = val;
+            wmImgScaleLabel.innerText = `x${val.toFixed(1)}`;
+        };
+
+        // 偏移量
+        wmXOffset.oninput = (e) => {
+            wmConfig.xOffset = parseInt(e.target.value);
+            wmXLabel.innerText = `${e.target.value}px`;
+        };
+        wmYOffset.oninput = (e) => {
+            wmConfig.yOffset = parseInt(e.target.value);
+            wmYLabel.innerText = `${e.target.value}px`;
+        };
+
+        // 不透明度与旋转
+        wmOpacity.oninput = (e) => {
+            wmConfig.opacity = parseInt(e.target.value);
+            wmOpacityLabel.innerText = `${e.target.value}%`;
+        };
+        wmRotate.oninput = (e) => {
+            wmConfig.rotate = parseInt(e.target.value);
+            wmRotateLabel.innerText = `${e.target.value}°`;
+        };
+        wmBgEnable.onchange = (e) => {
+            wmConfig.bgEnable = e.target.checked;
+        };
+
+        // 智能定位锚点控制
+        document.querySelectorAll('.wm-anchor-btn').forEach(btn => {
+            btn.onclick = (e) => {
+                document.querySelectorAll('.wm-anchor-btn').forEach(b => {
+                    b.className = "wm-anchor-btn py-1.5 text-xs font-bold rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-white";
+                });
+                btn.className = "wm-anchor-btn active py-1.5 text-xs font-bold rounded-lg border border-indigo-500/40 bg-indigo-950/20 text-indigo-400";
+                wmConfig.anchor = btn.dataset.anchor;
+            };
+        });
+
+        // 导出单个选中的视频水印（FFmpeg）
+        document.getElementById('wmSingleExportBtn').onclick = () => {
+            if (!activeWmProject) {
+                alert("未选中任何视频，请先在列表中点击选择视频项目！");
+                return;
+            }
+            exportWatermarkVideo([activeWmProject], false);
+        };
+
+        // 批量导出全部水印（FFmpeg）
+        document.getElementById('wmBatchExportBtn').onclick = () => {
+            if (wmProjectList.length === 0) {
+                alert("未导入任何视频项目！");
+                return;
+            }
+            exportWatermarkVideo(wmProjectList, true);
+        };
+
+        // 清空项目文件列表
+        document.getElementById('wmClearListBtn').onclick = () => {
+            wmProjectList = [];
+            wmFileList.innerHTML = `<div id="wmFileListEmpty" class="text-center py-20 text-xs text-slate-600 italic">列表空空如也，请先导入视频</div>`;
+            wmFileListEmpty = document.getElementById('wmFileListEmpty');
+            wmFilesCount.innerText = "0 个文件";
+            activeWmProject = null;
+            previewVideoEl.pause();
+            wmPreviewCanvas.classList.add('hidden');
+            wmPreviewPlaceholder.classList.remove('hidden');
+            currentVideoInfo.innerText = "-";
+        };
+
+        // ==========================================
+        //         🖱️ 金手指（鼠标指针）逻辑处理板块
+        // ==========================================
+        const DB_NAME = 'MouseCursorAnimatorDB_v3';
+        const CONFIG_STORE = 'configurations';
+        const FRAME_STORE = 'frames';
+        const WORKSPACE_STORE = 'workspace';
+        let localDB = null;
+
+        function initIndexedDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, 1);
+                request.onerror = (e) => {
+                    showToast('数据库打开失败，请检查浏览器沙盒权限', 'error');
+                    reject(e);
+                };
+                request.onsuccess = (e) => {
+                    localDB = e.target.result;
+                    resolve(localDB);
+                };
+                request.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(CONFIG_STORE)) {
+                        db.createObjectStore(CONFIG_STORE, { keyPath: 'id' });
+                    }
+                    if (!db.objectStoreNames.contains(FRAME_STORE)) {
+                        db.createObjectStore(FRAME_STORE, { keyPath: 'frameId' });
+                    }
+                    if (!db.objectStoreNames.contains(WORKSPACE_STORE)) {
+                        db.createObjectStore(WORKSPACE_STORE, { keyPath: 'id' });
+                    }
+                };
+            });
+        }
+
+        const dbService = {
+            async getAllConfigs() {
+                return new Promise((resolve) => {
+                    const tx = localDB.transaction(CONFIG_STORE, 'readonly');
+                    const store = tx.objectStore(CONFIG_STORE);
+                    const request = store.getAll();
+                    request.onsuccess = () => resolve(request.result || []);
+                    request.onerror = () => resolve([]);
+                });
+            },
+            async saveConfig(config) {
+                return new Promise((resolve) => {
+                    const tx = localDB.transaction(CONFIG_STORE, 'readwrite');
+                    const store = tx.objectStore(CONFIG_STORE);
+                    store.put(config);
+                    tx.oncomplete = () => resolve(true);
+                });
+            },
+            async deleteConfig(id) {
+                return new Promise((resolve) => {
+                    const tx = localDB.transaction([CONFIG_STORE, FRAME_STORE], 'readwrite');
+                    tx.objectStore(CONFIG_STORE).delete(id);
+                    
+                    const frameStore = tx.objectStore(FRAME_STORE);
+                    const request = frameStore.openCursor();
+                    request.onsuccess = (e) => {
+                        const cursor = e.target.result;
+                        if (cursor) {
+                            if (cursor.value.configId === id) {
+                                frameStore.delete(cursor.key);
+                            }
+                            cursor.continue();
+                        }
+                    };
+                    tx.oncomplete = () => resolve(true);
+                });
+            },
+            async getFramesForConfigState(configId, stateName) {
+                return new Promise((resolve) => {
+                    const tx = localDB.transaction(FRAME_STORE, 'readonly');
+                    const store = tx.objectStore(FRAME_STORE);
+                    const results = [];
+                    const request = store.openCursor();
+                    request.onsuccess = (e) => {
+                        const cursor = e.target.result;
+                        if (cursor) {
+                            if (cursor.value.configId === configId && cursor.value.stateName === stateName) {
+                                results.push(cursor.value);
+                            }
+                            cursor.continue();
+                        } else {
+                            results.sort((a, b) => a.index - b.index);
+                            resolve(results);
+                        }
+                    };
+                });
+            },
+            async saveFramesForConfigState(configId, stateName, framesList) {
+                return new Promise((resolve, reject) => {
+                    const tx = localDB.transaction(FRAME_STORE, 'readwrite');
+                    const store = tx.objectStore(FRAME_STORE);
+                    
+                    // 清除原本在该状态下的所有帧数据
+                    const cursorRequest = store.openCursor();
+                    cursorRequest.onsuccess = (e) => {
+                        const cursor = e.target.result;
+                        if (cursor) {
+                            if (cursor.value.configId === configId && cursor.value.stateName === stateName) {
+                                store.delete(cursor.key);
+                            }
+                            cursor.continue();
+                        } else {
+                            // 重新有序写入
+                            framesList.forEach((f, idx) => {
+                                store.put({
+                                    frameId: `${configId}_${stateName}_${idx}`,
+                                    configId: configId,
+                                    stateName: stateName,
+                                    index: idx,
+                                    name: f.name,
+                                    blob: f.blob
+                                });
+                            });
+                        }
+                    };
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = (err) => reject(err);
+                });
+            },
+            async clearAll() {
+                return new Promise((resolve) => {
+                    const tx = localDB.transaction([CONFIG_STORE, FRAME_STORE, WORKSPACE_STORE], 'readwrite');
+                    tx.objectStore(CONFIG_STORE).clear();
+                    tx.objectStore(FRAME_STORE).clear();
+                    tx.objectStore(WORKSPACE_STORE).clear();
+                    tx.oncomplete = () => resolve(true);
+                });
+            },
+            async saveWorkspaceHandle(handle) {
+                return new Promise((resolve) => {
+                    const tx = localDB.transaction(WORKSPACE_STORE, 'readwrite');
+                    tx.objectStore(WORKSPACE_STORE).put({ id: 'active_workspace', handle });
+                    tx.oncomplete = () => resolve(true);
+                });
+            },
+            async getWorkspaceHandle() {
+                return new Promise((resolve) => {
+                    const tx = localDB.transaction(WORKSPACE_STORE, 'readonly');
+                    const store = tx.objectStore(WORKSPACE_STORE);
+                    const request = store.get('active_workspace');
+                    request.onsuccess = () => resolve(request.result?.handle || null);
+                    request.onerror = () => resolve(null);
+                });
+            }
+        };
+
+        /**
+         * 本地文件系统数据流交互控制
+         */
+        let localDirHandle = null;
+
+        async function verifyPermission(fileHandle, readWrite) {
+            const options = {};
+            if (readWrite) {
+                options.mode = 'readwrite';
+            }
+            if ((await fileHandle.queryPermission(options)) === 'granted') {
+                return true;
+            }
+            if ((await fileHandle.requestPermission(options)) === 'granted') {
+                return true;
+            }
+            return false;
+        }
+
+        async function connectLocalWorkspace() {
+            if (!window.showDirectoryPicker) {
+                showToast('当前浏览器不支持文件读写 API，请使用 ZIP 下载。', 'error');
+                return;
+            }
+            try {
+                const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                if (await verifyPermission(handle, true)) {
+                    localDirHandle = handle;
+                    await dbService.saveWorkspaceHandle(handle);
+                    showToast('已成功连接本地工作区！', 'success');
+                    
+                    // 更新 UI 状态
+                    updateWorkspaceUIState(true, handle.name);
+                    
+                    // 自动在其下初始化或加载 ClickPack
+                    await scanAndImportClickPack();
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('已取消连接本地工作区。', 'error');
+            }
+        }
+
+        function updateWorkspaceUIState(isConnected, folderName = '') {
+            const dot = document.getElementById('workspace-dot');
+            const text = document.getElementById('workspace-text');
+            const btn = document.getElementById('btn-connect-workspace');
+
+            if (isConnected) {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+                text.innerText = `ClickPack: /${folderName}`;
+                btn.innerHTML = `<i class="fa-solid fa-sync"></i>重新连接本地`;
+                btn.className = "bg-slate-800 hover:bg-slate-700 text-gray-200 hover:text-white font-medium px-3.5 py-1.5 rounded-lg transition text-xs flex items-center gap-1.5 border border-slate-700";
+            } else {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse";
+                text.innerText = "未连接本地工作区";
+                btn.innerHTML = `<i class="fa-regular fa-folder-open"></i>选择工作区文件夹`;
+                btn.className = "bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-3.5 py-1.5 rounded-lg transition text-xs flex items-center gap-1.5";
+            }
+        }
+
+        /**
+         * 自动本地树结构维护 ClickPack/{方案}/{Default, LeftClick, RightClick, config.json}
+         */
+        async function syncConfigToLocalFileSystem(config) {
+            if (!localDirHandle) return;
+            try {
+                const clickPackHandle = await localDirHandle.getDirectoryHandle('ClickPack', { create: true });
+                const schemeDirHandle = await clickPackHandle.getDirectoryHandle(config.name, { create: true });
+                
+                // 写入状态文件夹及其内的序列帧
+                const states = ['Default', 'LeftClick', 'RightClick'];
+                const metadata = {
+                    schemeName: config.name,
+                    Default: { ...config.states.Default, frameCount: 0 },
+                    LeftClick: { ...config.states.LeftClick, frameCount: 0 },
+                    RightClick: { ...config.states.RightClick, frameCount: 0 }
+                };
+
+                for (const state of states) {
+                    const stateDirHandle = await schemeDirHandle.getDirectoryHandle(state, { create: true });
+                    const frames = await dbService.getFramesForConfigState(config.id, state);
+                    metadata[state].frameCount = frames.length;
+
+                    // 1. 清理旧数据 (防止缩短帧数后产生脏文件)
+                    for await (const entry of stateDirHandle.values()) {
+                        if (entry.kind === 'file') {
+                            await stateDirHandle.removeEntry(entry.name);
+                        }
+                    }
+
+                    // 2. 依次写入新图片
+                    for (let i = 0; i < frames.length; i++) {
+                        const fileHandle = await stateDirHandle.getFileHandle(`${i}.png`, { create: true });
+                        const writable = await fileHandle.createWritable();
+                        await writable.write(frames[i].blob);
+                        await writable.close();
+                    }
+                }
+
+                // 3. 写入 json
+                const configJsonHandle = await schemeDirHandle.getFileHandle('config.json', { create: true });
+                const configWritable = await configJsonHandle.createWritable();
+                const jsonStr = JSON.stringify(metadata, null, 4);
+                await configWritable.write(new Blob([jsonStr], { type: 'application/json' }));
+                await configWritable.close();
+
+                console.log(`[Local Sync] 方案 [${config.name}] 已全量同步回 ClickPack 硬盘`);
+            } catch (e) {
+                console.error('自动回写磁盘失败: ', e);
+                showToast('自动磁盘同步失败，可能缺少写入权限。', 'error');
+            }
+        }
+
+        /**
+         * 在重命名或删除方案时同步更新 ClickPack
+         */
+        async function renameLocalSchemeFolder(oldName, newName) {
+            if (!localDirHandle || oldName === newName) return;
+            try {
+                const clickPackHandle = await localDirHandle.getDirectoryHandle('ClickPack', { create: true });
+                const oldDirHandle = await clickPackHandle.getDirectoryHandle(oldName).catch(() => null);
+                if (oldDirHandle) {
+                    await clickPackHandle.removeEntry(oldName, { recursive: true });
+                }
+                const activeCfg = getActiveConfig();
+                if (activeCfg) {
+                    await syncConfigToLocalFileSystem(activeCfg);
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        /**
+         * 启动文件系统扫瞄器：扫瞄本地 ClickPack 文件夹，恢复所有方案配置
+         */
+        async function scanAndImportClickPack() {
+            if (!localDirHandle) return;
+            try {
+                const clickPackHandle = await localDirHandle.getDirectoryHandle('ClickPack', { create: true });
+                let importedConfigsCount = 0;
+
+                // 准备全量覆盖内存数据，以本地 ClickPack 为主
+                const newConfigs = [];
+                
+                for await (const entry of clickPackHandle.values()) {
+                    if (entry.kind === 'directory') {
+                        const schemeName = entry.name;
+                        const schemeDirHandle = entry;
+
+                        // 初始化方案结构
+                        const newConfigId = 'cfg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+                        const schemeCfg = {
+                            id: newConfigId,
+                            name: schemeName,
+                            activeState: 'Default',
+                            states: {
+                                Default: { fps: 24, loopMode: 'loop', hotspotX: 0, hotspotY: 0 },
+                                LeftClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 },
+                                RightClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 }
+                            }
+                        };
+
+                        // 读取 config.json
+                        try {
+                            const configFileHandle = await schemeDirHandle.getFileHandle('config.json');
+                            const file = await configFileHandle.getFile();
+                            const text = await file.text();
+                            const meta = JSON.parse(text);
+                            
+                            ['Default', 'LeftClick', 'RightClick'].forEach(st => {
+                                if (meta[st]) {
+                                    schemeCfg.states[st].fps = meta[st].fps || 24;
+                                    schemeCfg.states[st].loopMode = meta[st].loopMode || 'loop';
+                                    schemeCfg.states[st].hotspotX = meta[st].hotspotX || 0;
+                                    schemeCfg.states[st].hotspotY = meta[st].hotspotY || 0;
+                                }
+                            });
+                        } catch (e) {
+                            console.log(`方案 ${schemeName} 未发现有效 config.json 或解析错误。使用缺省模板。`);
+                        }
+
+                        // 保存基础配置信息
+                        newConfigs.push(schemeCfg);
+                        await dbService.saveConfig(schemeCfg);
+
+                        // 读取并装填序列帧图像
+                        const states = ['Default', 'LeftClick', 'RightClick'];
+                        for (const state of states) {
+                            try {
+                                const stateDirHandle = await schemeDirHandle.getDirectoryHandle(state);
+                                const fileEntries = [];
+                                
+                                for await (const fileEntry of stateDirHandle.values()) {
+                                    if (fileEntry.kind === 'file' && fileEntry.name.endsWith('.png')) {
+                                        fileEntries.push(fileEntry);
+                                    }
+                                }
+
+                                // 按照数字序列重组排序
+                                const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+                                fileEntries.sort((a, b) => collator.compare(a.name, b.name));
+
+                                const framesToSave = [];
+                                for (const fEntry of fileEntries) {
+                                    const file = await fEntry.getFile();
+                                    framesToSave.push({
+                                        name: fEntry.name,
+                                        blob: file
+                                    });
+                                }
+
+                                await dbService.saveFramesForConfigState(newConfigId, state, framesToSave);
+                            } catch (errState) {
+                                console.log(`状态子文件夹 [${state}] 在本地不存在或读取错误:`, errState);
+                            }
+                        }
+
+                        importedConfigsCount++;
+                    }
+                }
+
+                if (importedConfigsCount > 0) {
+                    AppState.configs = newConfigs;
+                    AppState.activeConfigId = newConfigs[0].id;
+                    AppState.activeStateTab = 'Default';
+                    
+                    renderConfigSelector();
+                    await loadActiveConfigDetails();
+                    showToast(`完美同步 ClickPack! 成功载入 ${importedConfigsCount} 个本地方案。`, 'success');
+                } else {
+                    showToast('ClickPack 目录为空，已自动拉起本地初始化空目录环境。', 'success');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('扫瞄并同步本地方案失败，工作区可能已经损坏。', 'error');
+            }
+        }
+
+        /**
+         * 应用状态控制
+         */
+        const AppState = {
+            configs: [],
+            activeConfigId: null,
+            activeStateTab: 'Default', // 当前默认激活的配置选项卡
+            loadedFrames: [], // 当前活跃配置与活跃选项卡的全部图片帧
+        };
+
+        function getActiveConfig() {
+            return AppState.configs.find(c => c.id === AppState.activeConfigId);
+        }
+
+        function getActiveStateConfig() {
+            const cfg = getActiveConfig();
+            if (!cfg) return null;
+            if (!cfg.states) {
+                cfg.states = {
+                    Default: { fps: 24, loopMode: 'loop', hotspotX: 0, hotspotY: 0 },
+                    LeftClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 },
+                    RightClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 }
+                };
+            }
+            return cfg.states[AppState.activeStateTab];
+        }
+
+        /**
+         * 自然排序文件名算法
+         */
+        function naturalSortFiles(filesArray) {
+            const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+            return filesArray.sort((a, b) => collator.compare(a.name, b.name));
+        }
+
+        class SimpleLoopPlayer {
+            constructor() {
+                this.canvas = document.getElementById('animation-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                
+                this.currentFrameIdx = 0;
+                this.isPlaying = false;
+                this.lastRenderTime = 0;
+                this.animationFrameId = null;
+                
+                this.images = []; 
+                this.pingpongDir = 1;
+            }
+
+            // 加载活跃状态下的序列帧并渲染
+            async loadCurrentFrames() {
+                this.stop();
+                this.images = [];
+                this.currentFrameIdx = 0;
+                this.pingpongDir = 1;
+                
+                const canvasContainer = document.getElementById('player-canvas-container');
+                const emptyView = document.getElementById('empty-canvas-view');
+                const loader = document.getElementById('canvas-loader');
+
+                if (AppState.loadedFrames.length === 0) {
+                    canvasContainer.classList.add('hidden');
+                    emptyView.classList.remove('hidden');
+                    this.renderMonitorGroups();
+                    return;
+                }
+
+                loader.classList.remove('hidden');
+
+                const loadPromises = AppState.loadedFrames.map((frame, index) => {
+                    return new Promise((resolve) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            this.images[index] = img;
+                            URL.revokeObjectURL(img.src);
+                            resolve();
+                        };
+                        img.onerror = () => { URL.revokeObjectURL(img.src); resolve(); };
+                        img.src = URL.createObjectURL(frame.blob);
+                    });
+                });
+
+                await Promise.all(loadPromises);
+                
+                loader.classList.add('hidden');
+                emptyView.classList.add('hidden');
+                canvasContainer.classList.remove('hidden');
+
+                if (this.images.length > 0) {
+                    const firstImg = this.images[0];
+                    document.getElementById('stat-resolution').innerText = `${firstImg.naturalWidth} x ${firstImg.naturalHeight} px`;
+                    document.getElementById('stat-total').innerText = `${this.images.length} 帧`;
+                    
+                    document.getElementById('hotspot-x-slider').max = firstImg.naturalWidth;
+                    document.getElementById('hotspot-y-slider').max = firstImg.naturalHeight;
+                }
+
+                this.renderMonitorGroups();
+                this.render();
+                this.start();
+            }
+
+            // 渲染三组并列状态卡片
+            async renderMonitorGroups() {
+                (this._previewFrameUrls || []).forEach(u => URL.revokeObjectURL(u));
+                this._previewFrameUrls = [];
+
+                const container = document.getElementById('monitor-groups-container');
+                if (!container) return;
+                container.innerHTML = '';
+
+                const activeConfig = getActiveConfig();
+                if (!activeConfig) return;
+
+                const states = ['Default', 'LeftClick', 'RightClick'];
+
+                for (const state of states) {
+                    const stateFrames = await dbService.getFramesForConfigState(activeConfig.id, state);
+                    const isSelected = AppState.activeStateTab === state;
+
+                    const card = document.createElement('div');
+                    card.className = `relative rounded-xl border p-4 flex flex-col justify-between transition cursor-pointer overflow-hidden ${
+                        isSelected 
+                        ? 'border-indigo-500 bg-indigo-950/10 ring-1 ring-indigo-500/30 font-bold' 
+                        : 'border-slate-800 bg-slate-900/30 hover:border-slate-750 hover:bg-slate-900/50'
+                    }`;
+
+                    card.onclick = (e) => {
+                        if (e.target.closest('.action-btn')) return;
+                        switchStateTab(state);
+                    };
+
+                    card.ondragover = (e) => {
+                        e.preventDefault();
+                        card.classList.add('border-indigo-500', 'bg-indigo-950/20');
+                    };
+                    card.ondragleave = () => {
+                        card.classList.remove('border-indigo-500', 'bg-indigo-950/20');
+                    };
+                    card.ondrop = (e) => {
+                        e.preventDefault();
+                        card.classList.remove('border-indigo-500', 'bg-indigo-950/20');
+                        const files = Array.from(e.dataTransfer.files).filter(f => f.type === 'image/png');
+                        handleStateUpload(state, files);
+                    };
+
+                    if (stateFrames.length === 0) {
+                        let stateIcon = 'fa-arrow-pointer';
+                        let stateColor = 'text-indigo-400';
+                        if (state === 'LeftClick') { stateIcon = 'fa-arrow-pointer fa-flip-horizontal'; stateColor = 'text-emerald-400'; }
+                        if (state === 'RightClick') { stateIcon = 'fa-mouse'; stateColor = 'text-violet-400'; }
+
+                        card.innerHTML = `
+                            <div class="flex-1 flex flex-col items-center justify-center text-center space-y-2 py-4">
+                                <div class="w-10 h-10 rounded-xl bg-gray-950 flex items-center justify-center border border-gray-800 shadow-inner ${stateColor}">
+                                    <i class="fa-solid ${stateIcon} text-base"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-bold text-gray-200 tracking-wide">${state} 状态</h4>
+                                    <p class="text-[10px] text-gray-500 mt-0.5">拖拽序列帧至此或点击导入</p>
+                                </div>
+                            </div>
+                            <button onclick="document.getElementById('uploader-${state}').click()" class="action-btn w-full py-1.5 rounded-lg bg-gray-950 border border-gray-800 hover:border-indigo-500/50 text-[10px] text-gray-400 hover:text-white font-medium transition">
+                                <i class="fa-solid fa-cloud-arrow-up mr-1"></i>选择序列帧
+                            </button>
+                        `;
+                    } else {
+                        const firstFrameUrl = URL.createObjectURL(stateFrames[0].blob);
+                        const secondFrameUrl = stateFrames[1] ? URL.createObjectURL(stateFrames[1].blob) : firstFrameUrl;
+                        const thirdFrameUrl = stateFrames[2] ? URL.createObjectURL(stateFrames[2].blob) : secondFrameUrl;
+                        this._previewFrameUrls.push(firstFrameUrl, secondFrameUrl, thirdFrameUrl);
+
+                        let badgeColor = 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20';
+                        if (isSelected) {
+                            badgeColor = 'bg-indigo-500 text-white font-bold animate-pulse';
+                        }
+
+                        card.innerHTML = `
+                            <div class="flex items-center justify-between pb-2 border-b border-slate-900 mb-2">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-xs font-bold text-gray-200">${state}</span>
+                                    <span class="text-[9px] px-1.5 py-0.2 rounded font-mono ${badgeColor}">${stateFrames.length} 帧</span>
+                                </div>
+                                <div class="flex items-center space-x-1">
+                                    <button onclick="document.getElementById('uploader-${state}').click()" class="action-btn w-6 h-6 rounded bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white flex items-center justify-center transition" title="替换/重新导入">
+                                        <i class="fa-solid fa-pencil text-[9px]"></i>
+                                    </button>
+                                    <button onclick="clearStateFrames('${state}')" class="action-btn w-6 h-6 rounded bg-red-950/60 hover:bg-red-900 text-red-400 hover:text-white flex items-center justify-center transition" title="清空该组">
+                                        <i class="fa-solid fa-trash-can text-[9px]"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="flex-1 relative flex items-center justify-center h-24 overflow-hidden">
+                                <div class="absolute w-12 h-12 bg-gray-900 border border-gray-800 rounded-lg transform translate-x-3 -translate-y-1.5 rotate-6 opacity-30 flex items-center justify-center overflow-hidden checkerboard-bg">
+                                    <img src="${thirdFrameUrl}" class="max-w-[80%] max-h-[80%] object-contain opacity-50">
+                                </div>
+                                <div class="absolute w-12 h-12 bg-gray-900 border border-gray-700 rounded-lg transform translate-x-1.5 -translate-y-0.5 rotate-3 opacity-60 flex items-center justify-center overflow-hidden checkerboard-bg">
+                                    <img src="${secondFrameUrl}" class="max-w-[80%] max-h-[80%] object-contain opacity-70">
+                                </div>
+                                <div class="absolute w-12 h-12 bg-gray-950 border ${isSelected ? 'border-indigo-500' : 'border-gray-700'} rounded-lg shadow-lg flex items-center justify-center overflow-hidden checkerboard-bg transition">
+                                    <img src="${firstFrameUrl}" class="max-w-[85%] max-h-[85%] object-contain drop-shadow">
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    container.appendChild(card);
+                }
+            }
+
+            render() {
+                if (this.images.length === 0) return;
+                const currentImg = this.images[this.currentFrameIdx];
+                if (!currentImg) return;
+
+                this.canvas.width = currentImg.naturalWidth;
+                this.canvas.height = currentImg.naturalHeight;
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.ctx.drawImage(currentImg, 0, 0);
+
+                this.updateCanvasDisplaySize();
+            }
+
+            updateCanvasDisplaySize() {
+                if (this.images.length === 0) return;
+                const currentImg = this.images[this.currentFrameIdx];
+                if (!currentImg) return;
+
+                const stateCfg = getActiveStateConfig();
+                this.canvas.style.imageRendering = 'pixelated';
+
+                const wrapper = document.getElementById('canvas-wrapper');
+                const container = document.getElementById('player-canvas-container');
+
+                let visualWidth = 0;
+                let visualHeight = 0;
+
+                const containerWidth = container.clientWidth;
+                const containerHeight = container.clientHeight;
+                
+                const imgRatio = currentImg.naturalWidth / currentImg.naturalHeight;
+                const containerRatio = containerWidth / containerHeight;
+
+                if (imgRatio > containerRatio) {
+                    visualWidth = Math.min(containerWidth * 0.85, currentImg.naturalWidth * 32);
+                    visualHeight = visualWidth / imgRatio;
+                } else {
+                    visualHeight = Math.min(containerHeight * 0.85, currentImg.naturalHeight * 32);
+                    visualWidth = visualHeight * imgRatio;
+                }
+
+                this.canvas.style.width = `${visualWidth}px`;
+                this.canvas.style.height = `${visualHeight}px`;
+                wrapper.style.width = `${visualWidth}px`;
+                wrapper.style.height = `${visualHeight}px`;
+
+                if (stateCfg) {
+                    const crosshair = document.getElementById('hotspot-crosshair');
+                    const xPct = (stateCfg.hotspotX / currentImg.naturalWidth) * 100;
+                    const yPct = (stateCfg.hotspotY / currentImg.naturalHeight) * 100;
+                    crosshair.style.left = `calc(${xPct}% - 12px)`;
+                    crosshair.style.top = `calc(${yPct}% - 12px)`;
+                }
+            }
+
+            loop(timestamp) {
+                if (!this.isPlaying) return;
+
+                const stateCfg = getActiveStateConfig();
+                const fps = stateCfg ? stateCfg.fps : 24;
+                const frameInterval = 1000 / fps;
+
+                if (!this.lastRenderTime) this.lastRenderTime = timestamp;
+
+                const elapsed = timestamp - this.lastRenderTime;
+
+                if (elapsed >= frameInterval) {
+                    this.lastRenderTime = timestamp - (elapsed % frameInterval);
+
+                    const mode = stateCfg ? stateCfg.loopMode : 'loop';
+                    const maxFrame = this.images.length - 1;
+
+                    if (mode === 'loop') {
+                        this.currentFrameIdx = (this.currentFrameIdx + 1) % this.images.length;
+                    } else if (mode === 'pingpong') {
+                        this.currentFrameIdx += this.pingpongDir;
+                        if (this.currentFrameIdx >= maxFrame) {
+                            this.currentFrameIdx = maxFrame;
+                            this.pingpongDir = -1;
+                        } else if (this.currentFrameIdx <= 0) {
+                            this.currentFrameIdx = 0;
+                            this.pingpongDir = 1;
+                        }
+                    } else {
+                        if (this.currentFrameIdx < maxFrame) {
+                            this.currentFrameIdx++;
+                        } else {
+                            this.isPlaying = false;
+                        }
+                    }
+
+                    this.render();
+                }
+
+                this.animationFrameId = requestAnimationFrame((ts) => this.loop(ts));
+            }
+
+            start() {
+                if (this.images.length === 0) return;
+                this.isPlaying = true;
+                this.lastRenderTime = 0;
+                this.animationFrameId = requestAnimationFrame((ts) => this.loop(ts));
+            }
+
+            stop() {
+                this.isPlaying = false;
+                if (this.animationFrameId) {
+                    cancelAnimationFrame(this.animationFrameId);
+                }
+            }
+
+            setLoopMode(mode) {
+                const stateCfg = getActiveStateConfig();
+                if (!stateCfg) return;
+                stateCfg.loopMode = mode;
+                
+                const activeCfg = getActiveConfig();
+                dbService.saveConfig(activeCfg);
+                syncConfigToLocalFileSystem(activeCfg);
+                
+                ['once', 'loop', 'pingpong'].forEach(m => {
+                    const btn = document.getElementById(`loop-btn-${m}`);
+                    if (m === mode) {
+                        btn.className = "flex-1 py-1.5 rounded transition bg-indigo-600 text-white font-medium";
+                    } else {
+                        btn.className = "flex-1 py-1.5 rounded transition text-gray-400 font-medium hover:text-white";
+                    }
+                });
+            }
+        }
+
+        const player = new SimpleLoopPlayer();
+
+        window.addEventListener('resize', () => {
+            if (player) player.updateCanvasDisplaySize();
+        });
+
+        /**
+         * 导入、解析及持久化写入
+         */
+        async function handleStateUpload(stateName, fileList) {
+            const files = Array.from(fileList).filter(f => f.type === 'image/png');
+            if (files.length === 0) {
+                showToast('请选择 PNG 格式图片序列！', 'error');
+                return;
+            }
+
+            if (!AppState.activeConfigId) {
+                showToast('请先选择或创建一个指针方案！', 'error');
+                return;
+            }
+
+            showToast(`正在装载 [${stateName}] 状态的 ${files.length} 张序列图片...`);
+
+            const sortedFiles = naturalSortFiles(files);
+            const framesToSave = sortedFiles.map((file) => ({
+                name: file.name,
+                blob: file
+            }));
+
+            // 1. 写入浏览器 IndexedDB
+            await dbService.saveFramesForConfigState(AppState.activeConfigId, stateName, framesToSave);
+            
+            // 2. 自动回写同步至本地物理路径 ClickPack
+            const activeCfg = getActiveConfig();
+            await syncConfigToLocalFileSystem(activeCfg);
+
+            if (AppState.activeStateTab === stateName) {
+                AppState.loadedFrames = framesToSave;
+                player.loadCurrentFrames();
+            } else {
+                await switchStateTab(stateName);
+            }
+
+            showToast(`[${stateName}] 帧组已就绪，已成功同步！`, 'success');
+        }
+
+        function clearStateFrames(stateName) {
+            showConfirm(`确定清空 [${stateName}] 状态下的所有序列帧吗？`, async () => {
+                await dbService.saveFramesForConfigState(AppState.activeConfigId, stateName, []);
+                
+                const activeCfg = getActiveConfig();
+                await syncConfigToLocalFileSystem(activeCfg);
+
+                if (AppState.activeStateTab === stateName) {
+                    AppState.loadedFrames = [];
+                    player.loadCurrentFrames();
+                } else {
+                    player.renderMonitorGroups();
+                }
+                showToast(`[${stateName}] 帧组已清空并同步到本地`);
+            });
+        }
+
+        /**
+         * 启动、配置恢复与交互监听
+         */
+        async function loadInitialDatabase() {
+            await initIndexedDB();
+
+            // 检查历史工作区句柄
+            const savedHandle = await dbService.getWorkspaceHandle();
+            if (savedHandle) {
+                document.getElementById('auth-folder-name').innerText = `/${savedHandle.name}`;
+                document.getElementById('auth-modal').classList.remove('hidden');
+            } else {
+                await checkAndCreateDefaultConfig();
+            }
+        }
+
+        async function restoreWorkspacePermission() {
+            const savedHandle = await dbService.getWorkspaceHandle();
+            if (savedHandle) {
+                if (await verifyPermission(savedHandle, true)) {
+                    localDirHandle = savedHandle;
+                    updateWorkspaceUIState(true, savedHandle.name);
+                    document.getElementById('auth-modal').classList.add('hidden');
+                    await scanAndImportClickPack();
+                } else {
+                    showToast('未能重连授权，请点击“选择工作区”重新绑定。', 'error');
+                }
+            }
+        }
+
+        async function skipAuthAndStart() {
+            document.getElementById('auth-modal').classList.add('hidden');
+            await checkAndCreateDefaultConfig();
+        }
+
+        async function checkAndCreateDefaultConfig() {
+            AppState.configs = await dbService.getAllConfigs();
+
+            if (AppState.configs.length === 0) {
+                const defaultCfg = {
+                    id: 'cfg_' + Date.now(),
+                    name: '全新指针方案',
+                    activeState: 'Default',
+                    states: {
+                        Default: { fps: 24, loopMode: 'loop', hotspotX: 0, hotspotY: 0 },
+                        LeftClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 },
+                        RightClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 }
+                    }
+                };
+                AppState.configs.push(defaultCfg);
+                await dbService.saveConfig(defaultCfg);
+                await syncConfigToLocalFileSystem(defaultCfg);
+            }
+
+            AppState.activeConfigId = AppState.configs[0].id;
+            AppState.activeStateTab = 'Default';
+            
+            renderConfigSelector();
+            loadActiveConfigDetails();
+        }
+
+        function renderConfigSelector() {
+            const selector = document.getElementById('config-selector');
+            selector.innerHTML = '';
+            AppState.configs.forEach(cfg => {
+                const option = document.createElement('option');
+                option.value = cfg.id;
+                option.text = cfg.name;
+                option.selected = cfg.id === AppState.activeConfigId;
+                selector.appendChild(option);
+            });
+        }
+
+        async function loadActiveConfigDetails() {
+            const activeConfig = getActiveConfig();
+            if (!activeConfig) return;
+
+            if (!activeConfig.states) {
+                activeConfig.states = {
+                    Default: { fps: 24, loopMode: 'loop', hotspotX: 0, hotspotY: 0 },
+                    LeftClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 },
+                    RightClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 }
+                };
+            }
+
+            document.getElementById('cfg-name-input').value = activeConfig.name;
+            
+            const stateCfg = getActiveStateConfig();
+            document.getElementById('fps-slider').value = stateCfg.fps;
+            document.getElementById('fps-val').innerText = `${stateCfg.fps} FPS`;
+            
+            document.getElementById('hotspot-x-slider').value = stateCfg.hotspotX || 0;
+            document.getElementById('hotspot-x-val').innerText = `${stateCfg.hotspotX || 0} px`;
+            document.getElementById('hotspot-y-slider').value = stateCfg.hotspotY || 0;
+            document.getElementById('hotspot-y-val').innerText = `${stateCfg.hotspotY || 0} px`;
+
+            player.setLoopMode(stateCfg.loopMode);
+            document.getElementById('current-state-badge').innerText = AppState.activeStateTab;
+
+            AppState.loadedFrames = await dbService.getFramesForConfigState(activeConfig.id, AppState.activeStateTab);
+            player.loadCurrentFrames();
+        }
+
+        async function switchConfig(id) {
+            AppState.activeConfigId = id;
+            loadActiveConfigDetails();
+            showToast('已载入对应指针方案');
+        }
+
+        async function switchStateTab(tabName) {
+            AppState.activeStateTab = tabName;
+            loadActiveConfigDetails();
+        }
+
+        async function createNewConfig() {
+            const newId = 'cfg_' + Date.now();
+            const newName = `方案_${AppState.configs.length + 1}`;
+            const newCfg = {
+                id: newId,
+                name: newName,
+                activeState: 'Default',
+                states: {
+                    Default: { fps: 24, loopMode: 'loop', hotspotX: 0, hotspotY: 0 },
+                    LeftClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 },
+                    RightClick: { fps: 24, loopMode: 'once', hotspotX: 0, hotspotY: 0 }
+                }
+            };
+
+            AppState.configs.push(newCfg);
+            await dbService.saveConfig(newCfg);
+            
+            // 自动回写至本地新建方案树结构
+            await syncConfigToLocalFileSystem(newCfg);
+
+            AppState.activeConfigId = newId;
+            AppState.activeStateTab = 'Default';
+
+            renderConfigSelector();
+            loadActiveConfigDetails();
+            showToast(`已成功创建方案并在本地 ClickPack 同步！`);
+        }
+
+        async function updateActiveConfigName(val) {
+            const activeConfig = getActiveConfig();
+            if (!activeConfig || !val.trim()) return;
+            const oldName = activeConfig.name;
+            const newName = val.trim();
+            
+            activeConfig.name = newName;
+            await dbService.saveConfig(activeConfig);
+            
+            // 更新本地物理文件名
+            await renameLocalSchemeFolder(oldName, newName);
+
+            const selector = document.getElementById('config-selector');
+            const activeOption = selector.querySelector(`option[value="${activeConfig.id}"]`);
+            if (activeOption) activeOption.text = activeConfig.name;
+        }
+
+        async function updateActiveConfigFPS(val) {
+            const stateCfg = getActiveStateConfig();
+            if (!stateCfg) return;
+            stateCfg.fps = parseInt(val);
+            
+            const activeCfg = getActiveConfig();
+            await dbService.saveConfig(activeCfg);
+            await syncConfigToLocalFileSystem(activeCfg);
+
+            document.getElementById('fps-val').innerText = `${val} FPS`;
+        }
+
+        async function updateHotspot(axis, val) {
+            const stateCfg = getActiveStateConfig();
+            if (!stateCfg) return;
+            
+            const parsedVal = parseInt(val) || 0;
+            if (axis === 'x') {
+                stateCfg.hotspotX = parsedVal;
+                document.getElementById('hotspot-x-val').innerText = `${parsedVal} px`;
+            } else {
+                stateCfg.hotspotY = parsedVal;
+                document.getElementById('hotspot-y-val').innerText = `${parsedVal} px`;
+            }
+
+            const activeCfg = getActiveConfig();
+            await dbService.saveConfig(activeCfg);
+            await syncConfigToLocalFileSystem(activeCfg);
+
+            player.render(); 
+        }
+
+        function deleteActiveConfig() {
+            if (AppState.configs.length <= 1) {
+                showToast('请保留至少一个指针方案！', 'error');
+                return;
+            }
+
+            showConfirm('确定删除此配置吗？这会同步销毁本地磁盘及数据库数据。', async () => {
+                const idToDelete = AppState.activeConfigId;
+                const activeConfig = getActiveConfig();
+                
+                // 本地磁盘物理路径删除
+                if (localDirHandle && activeConfig) {
+                    try {
+                        const clickPackHandle = await localDirHandle.getDirectoryHandle('ClickPack');
+                        await clickPackHandle.removeEntry(activeConfig.name, { recursive: true });
+                    } catch (e) {
+                        console.error('物理路径删除失败:', e);
+                    }
+                }
+
+                await dbService.deleteConfig(idToDelete);
+                
+                AppState.configs = AppState.configs.filter(c => c.id !== idToDelete);
+                AppState.activeConfigId = AppState.configs[0].id;
+
+                renderConfigSelector();
+                loadActiveConfigDetails();
+                showToast('方案已销毁');
+            });
+        }
+
+        function clearAllDataPrompt() {
+            showConfirm('确定重置整个工作区吗？本地磁盘的 ClickPack 目录也将一并删除。', async () => {
+                if (localDirHandle) {
+                    try {
+                        await localDirHandle.removeEntry('ClickPack', { recursive: true });
+                    } catch (e) {
+                        console.error(e);
+                    }
+                }
+                await dbService.clearAll();
+                window.location.reload();
+            });
+        }
+
+        /**
+         * 打包下载方案工程 ZIP (纯离线备份支持)
+         */
+        async function exportSchemeZip() {
+            const activeConfig = getActiveConfig();
+            if (!activeConfig) return;
+
+            showToast('正在打包离线三态工程 ZIP ...');
+            const zip = new JSZip();
+            const schemeFolder = zip.folder(activeConfig.name);
+
+            const metadata = {
+                schemeName: activeConfig.name,
+                Default: { ...activeConfig.states.Default, frameCount: 0 },
+                LeftClick: { ...activeConfig.states.LeftClick, frameCount: 0 },
+                RightClick: { ...activeConfig.states.RightClick, frameCount: 0 }
+            };
+
+            const subStates = ['Default', 'LeftClick', 'RightClick'];
+            for (const state of subStates) {
+                const stateFolder = schemeFolder.folder(state);
+                const frames = await dbService.getFramesForConfigState(activeConfig.id, state);
+                metadata[state].frameCount = frames.length;
+
+                frames.forEach((f, idx) => {
+                    stateFolder.file(`${idx}.png`, f.blob);
+                });
+            }
+
+            schemeFolder.file('config.json', JSON.stringify(metadata, null, 4));
+
+            try {
+                const content = await zip.generateAsync({ type: 'blob' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(content);
+                link.download = `${activeConfig.name}.zip`;
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+                showToast('离线备份工程包下载成功！', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('离线备份生成失败。', 'error');
+            }
+        }
+
+        /**
+         * 三态沙盒与沉浸体验
+         */
+        const theaterOverlay = document.getElementById('theater-overlay');
+        const theaterCursor = document.getElementById('theater-hover-cursor');
+        const theaterCanvas = document.getElementById('theater-cursor-canvas');
+        const theaterCtx = theaterCanvas.getContext('2d');
+        
+        let theaterActive = false;
+        let theaterLoopId = null;
+
+        let theaterStateData = {
+            Default: { images: [], activeIdx: 0, lastTime: 0, fps: 24, hotspotX: 0, hotspotY: 0 },
+            LeftClick: { images: [], activeIdx: 0, lastTime: 0, fps: 24, hotspotX: 0, hotspotY: 0 },
+            RightClick: { images: [], activeIdx: 0, lastTime: 0, fps: 24, hotspotX: 0, hotspotY: 0 }
+        };
+
+        let currentTheaterState = 'Default';
+
+        async function enterTheaterMode() {
+            const activeConfig = getActiveConfig();
+            if (!activeConfig) return;
+
+            showToast('启动三态演示环境中...', 'success');
+
+            const subStates = ['Default', 'LeftClick', 'RightClick'];
+            let hasAnyFrames = false;
+
+            for (const state of subStates) {
+                const frames = await dbService.getFramesForConfigState(activeConfig.id, state);
+                const stateCfg = activeConfig.states[state];
+
+                theaterStateData[state].fps = stateCfg.fps;
+                theaterStateData[state].hotspotX = stateCfg.hotspotX;
+                theaterStateData[state].hotspotY = stateCfg.hotspotY;
+                theaterStateData[state].images = [];
+                theaterStateData[state].activeIdx = 0;
+                theaterStateData[state].lastTime = 0;
+                
+                document.getElementById(`th-${state === 'Default' ? 'def' : (state === 'LeftClick' ? 'l' : 'r')}-cnt`).innerText = frames.length;
+
+                if (frames.length > 0) hasAnyFrames = true;
+
+                const loadPromises = frames.map((f, index) => {
+                    return new Promise((resolve) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            theaterStateData[state].images[index] = img;
+                            URL.revokeObjectURL(img.src);
+                            resolve();
+                        };
+                        img.onerror = () => { URL.revokeObjectURL(img.src); resolve(); };
+                        img.src = URL.createObjectURL(f.blob);
+                    });
+                });
+                await Promise.all(loadPromises);
+            }
+
+            if (!hasAnyFrames) {
+                showToast('方案下无任何图片数据，请先于下方监视器导入 PNG 序列！', 'error');
+                return;
+            }
+
+            theaterOverlay.classList.remove('opacity-0', 'pointer-events-none');
+            theaterOverlay.classList.add('opacity-100', 'pointer-events-auto');
+            theaterCursor.classList.remove('hidden');
+
+            const defaultImg = theaterStateData['Default'].images[0] || theaterStateData['LeftClick'].images[0] || theaterStateData['RightClick'].images[0];
+            if (defaultImg) {
+                theaterCanvas.width = defaultImg.naturalWidth;
+                theaterCanvas.height = defaultImg.naturalHeight;
+                theaterCursor.style.width = `${defaultImg.naturalWidth}px`;
+                theaterCursor.style.height = `${defaultImg.naturalHeight}px`;
+            }
+
+            theaterActive = true;
+            currentTheaterState = 'Default';
+
+            theaterOverlay.onmousemove = (e) => {
+                const activeState = theaterStateData[currentTheaterState];
+                const ox = activeState ? activeState.hotspotX : 0;
+                const oy = activeState ? activeState.hotspotY : 0;
+                theaterCursor.style.left = `${e.clientX - ox}px`;
+                theaterCursor.style.top = `${e.clientY - oy}px`;
+            };
+
+            theaterOverlay.onmousedown = (e) => {
+                e.preventDefault();
+                if (e.button === 0) {
+                    if (theaterStateData['LeftClick'].images.length > 0) {
+                        currentTheaterState = 'LeftClick';
+                        theaterStateData['LeftClick'].activeIdx = 0;
+                    }
+                } else if (e.button === 2) {
+                    if (theaterStateData['RightClick'].images.length > 0) {
+                        currentTheaterState = 'RightClick';
+                        theaterStateData['RightClick'].activeIdx = 0;
+                    }
+                }
+            };
+
+            theaterOverlay.onmouseup = () => {
+                currentTheaterState = 'Default';
+            };
+
+            theaterOverlay.oncontextmenu = (e) => e.preventDefault();
+
+            const drawLoop = (timestamp) => {
+                if (!theaterActive) return;
+
+                const activeState = theaterStateData[currentTheaterState];
+                const images = activeState.images;
+
+                if (images.length > 0) {
+                    const fps = activeState.fps;
+                    if (!activeState.lastTime) activeState.lastTime = timestamp;
+
+                    if (timestamp - activeState.lastTime >= 1000 / fps) {
+                        activeState.lastTime = timestamp;
+
+                        const currentImg = images[activeState.activeIdx];
+                        if (currentImg) {
+                            theaterCtx.clearRect(0, 0, theaterCanvas.width, theaterCanvas.height);
+                            theaterCtx.drawImage(currentImg, 0, 0);
+                        }
+
+                        const loopMode = activeConfig.states[currentTheaterState].loopMode;
+                        if (loopMode === 'once' && activeState.activeIdx >= images.length - 1) {
+                            if (currentTheaterState !== 'Default') {
+                                currentTheaterState = 'Default';
+                            }
+                        } else {
+                            activeState.activeIdx = (activeState.activeIdx + 1) % images.length;
+                        }
+                    }
+                }
+
+                theaterLoopId = requestAnimationFrame(drawLoop);
+            };
+            theaterLoopId = requestAnimationFrame(drawLoop);
+        }
+
+        function exitTheaterMode() {
+            theaterOverlay.classList.remove('opacity-100', 'pointer-events-auto');
+            theaterOverlay.classList.add('opacity-0', 'pointer-events-none');
+            theaterCursor.classList.add('hidden');
+            
+            theaterActive = false;
+            theaterOverlay.onmousemove = null;
+            theaterOverlay.onmousedown = null;
+            theaterOverlay.onmouseup = null;
+            theaterOverlay.oncontextmenu = null;
+            if (theaterLoopId) cancelAnimationFrame(theaterLoopId);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Escape') exitTheaterMode();
+        });
+
+        /**
+         * 状态机反馈与自定义浮窗
+         */
+        function showToast(text, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bgClass = 'bg-gray-900 border-gray-800 text-gray-200';
+            let iconClass = 'fa-circle-check text-emerald-400';
+            if (type === 'error') {
+                bgClass = 'bg-red-950/90 border-red-900 text-red-200';
+                iconClass = 'fa-triangle-exclamation text-red-400';
+            }
+
+            toast.className = `flex items-center space-x-3 border px-4 py-2.5 rounded-xl shadow-2xl transition-all duration-300 transform translate-y-2 opacity-0 text-xs backdrop-blur pointer-events-auto ${bgClass}`;
+            toast.innerHTML = `
+                <i class="fa-solid ${iconClass}"></i>
+                <span class="font-medium font-mono">${text}</span>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.remove('opacity-0', 'translate-y-2');
+            }, 50);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y--2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function showConfirm(text, onOk) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-modal-text').innerText = text;
+            
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.querySelector('div').classList.remove('scale-95');
+            modal.querySelector('div').classList.add('scale-100');
+
+            const cancelBtn = document.getElementById('confirm-btn-cancel');
+            const okBtn = document.getElementById('confirm-btn-ok');
+
+            const closeModal = () => {
+                modal.classList.add('opacity-0', 'pointer-events-none');
+                modal.querySelector('div').classList.remove('scale-100');
+                modal.querySelector('div').classList.add('scale-95');
+            };
+
+            cancelBtn.onclick = () => closeModal();
+            okBtn.onclick = () => {
+                onOk();
+                closeModal();
+            };
+        }
+
+
+        // ==========================================
+        //  水印视频 FFmpeg 导出（与 Canvas 预览锚点算法一致）
+        // ==========================================
+        async function exportWatermarkVideo(projects) {
+            if (!window.electronAPI || !window.electronAPI.convertWatermarkVideo) {
+                alert('导出功能需要 Electron 环境支持');
+                return;
+            }
+
+            const outputDir = document.getElementById('outputPathInput').value.trim();
+            if (!outputDir) {
+                alert('请先在顶部标题栏中设置导出路径！');
+                return;
+            }
+
+            if (!wmConfig.imgPath) {
+                alert('请先选择水印图片！');
+                return;
+            }
+
+            // 水印实际渲染尺寸
+            const imgW = wmConfig.imgSource ? wmConfig.imgSource.width : 120;
+            const imgH = wmConfig.imgSource ? wmConfig.imgSource.height : 40;
+            const wW = imgW * wmConfig.imgScale;
+            const wH = imgH * wmConfig.imgScale;
+            const ox = wmConfig.xOffset;
+            const oy = wmConfig.yOffset;
+            const rotate = wmConfig.rotate || 0;
+            const rad = rotate * Math.PI / 180;
+
+            // 旋转后的包围盒尺寸
+            let rotW = wW, rotH = wH;
+            if (rotate !== 0) {
+                const cos = Math.abs(Math.cos(rad));
+                const sin = Math.abs(Math.sin(rad));
+                rotW = Math.ceil(wW * cos + wH * sin);
+                rotH = Math.ceil(wW * sin + wH * cos);
+            }
+
+            // 旋转偏移补偿（使视觉中心与 Canvas 预览一致）
+            const shiftX = (rotW - wW) / 2;
+            const shiftY = (rotH - wH) / 2;
+
+            // 构建 FFmpeg overlay 表达式（支持 W/H 变量）
+            let overlayExprX, overlayExprY;
+            switch (wmConfig.anchor) {
+                case 'top-left':
+                    overlayExprX = (ox - shiftX).toFixed(1);
+                    overlayExprY = (oy - shiftY).toFixed(1);
+                    break;
+                case 'top-right':
+                    overlayExprX = `W-${(ox + (wW + rotW) / 2).toFixed(1)}`;
+                    overlayExprY = (oy - shiftY).toFixed(1);
+                    break;
+                case 'center':
+                    overlayExprX = `(W-w)/2+${ox}`;
+                    overlayExprY = `(H-h)/2+${oy}`;
+                    break;
+                case 'bottom-left':
+                    overlayExprX = (ox - shiftX).toFixed(1);
+                    overlayExprY = `H-${(oy + (wH + rotH) / 2).toFixed(1)}`;
+                    break;
+                case 'bottom-right':
+                    overlayExprX = `W-${(ox + (wW + rotW) / 2).toFixed(1)}`;
+                    overlayExprY = `H-${(oy + (wH + rotH) / 2).toFixed(1)}`;
+                    break;
+                default:
+                    overlayExprX = (ox - shiftX).toFixed(1);
+                    overlayExprY = (oy - shiftY).toFixed(1);
+            }
+
+            const opacity = wmConfig.opacity;
+            const total = projects.length;
+            let completed = 0;
+
+            for (const project of projects) {
+                const ext = project.name.includes('.')
+                    ? project.name.substring(project.name.lastIndexOf('.'))
+                    : '.mp4';
+                const baseName = project.name.replace(/\.[^.]+$/, '') || 'output';
+                const fileName = baseName + '_watermarked' + ext;
+
+                const task = {
+                    taskId: 'wm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    inputPath: project.path,
+                    outputDir: outputDir,
+                    fileName: fileName,
+                    wmImagePath: wmConfig.imgPath,
+                    wmOverlayX: overlayExprX,
+                    wmOverlayY: overlayExprY,
+                    wmWidth: Math.round(wW),
+                    wmHeight: Math.round(wH),
+                    wmOpacity: opacity,
+                    wmRotate: rotate
+                };
+
+                try {
+                    await window.electronAPI.convertWatermarkVideo(task);
+                    completed++;
+                } catch (err) {
+                    console.error('水印导出失败:', project.name, err);
+                    alert('导出失败: ' + project.name + '\n' + err.message);
+                }
+            }
+
+            alert('水印视频导出完成！\n成功: ' + completed + ' / ' + total + '\n导出路径: ' + outputDir);
+        }
+
+        // ==========================================
+        //         页面及框架通用配置 (Electron)
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            const minBtn = document.getElementById('minBtn');
+            const closeBtn = document.getElementById('closeBtn');
+            const selectFolderBtn = document.getElementById('selectFolderBtn');
+            const outputPathInput = document.getElementById('outputPathInput');
+
+            // ---------- TempConfig 持久化：加载导出路径 ----------
+            if (window.electronAPI) {
+                window.electronAPI.readTempConfig().then(config => {
+                    if (config && config.exportPath) {
+                        outputPathInput.value = config.exportPath;
+                    }
+                }).catch(() => {});
+            }
+
+            // 保存 TempConfig
+            function saveTempConfig() {
+                if (!window.electronAPI) return;
+                const path = outputPathInput.value.trim();
+                if (path) {
+                    window.electronAPI.writeTempConfig({ exportPath: path }).catch(() => {});
+                }
+            }
+
+            // 防抖保存（手动输入时）
+            let saveTimer = null;
+            outputPathInput.addEventListener('input', () => {
+                clearTimeout(saveTimer);
+                saveTimer = setTimeout(saveTempConfig, 600);
+            });
+
+            if (minBtn && window.electronAPI) {
+                minBtn.addEventListener('click', () => window.electronAPI.minimizeWindow());
+            }
+            if (closeBtn && window.electronAPI) {
+                closeBtn.addEventListener('click', () => window.electronAPI.closeWindow());
+            }
+            if (selectFolderBtn && window.electronAPI) {
+                selectFolderBtn.addEventListener('click', async () => {
+                    const folder = await window.electronAPI.selectOutputFolder();
+                    if (folder) {
+                        outputPathInput.value = folder;
+                        saveTempConfig();
+                    }
+                });
+            }
+
+            // 自动更新状态
+            const updaterEl = document.getElementById('updateStatusIndicator');
+            if (window.electronAPI) {
+                window.electronAPI.onUpdateStatus((data) => {
+                    switch (data.status) {
+                        case 'checking':
+                            updaterEl.classList.remove('hidden');
+                            updaterEl.innerText = '🔄 检查更新...';
+                            break;
+                        case 'available':
+                            updaterEl.innerHTML = '📦 新版本 ' + data.version + ' 可选 <button id="updateDownloadBtn" class="underline hover:text-white ml-1">下载</button>';
+                            updaterEl.classList.remove('hidden');
+                            document.getElementById('updateDownloadBtn')?.addEventListener('click', () => {
+                                updaterEl.innerText = '⬇️ 下载中...';
+                                window.electronAPI.downloadUpdate();
+                            });
+                            break;
+                        case 'downloading':
+                            updaterEl.innerText = '⬇️ 下载中 ' + data.percent + '%';
+                            updaterEl.classList.remove('hidden');
+                            break;
+                        case 'downloaded':
+                            updaterEl.innerHTML = '✅ 更新已就绪 <button id="updateInstallBtn" class="underline hover:text-white ml-1">立即重启安装</button>';
+                            document.getElementById('updateInstallBtn')?.addEventListener('click', () => {
+                                window.electronAPI.installUpdate();
+                            });
+                            break;
+                        case 'not-available':
+                            updaterEl.classList.remove('hidden');
+                            updaterEl.innerText = '✅ 已是最新版本';
+                            setTimeout(() => updaterEl.classList.add('hidden'), 4000);
+                            break;
+                        case 'error':
+                            updaterEl.classList.remove('hidden');
+                            updaterEl.innerText = '⚠️ 更新检查失败';
+                            setTimeout(() => updaterEl.classList.add('hidden'), 5000);
+                            break;
+                    }
+                });
+            }
+        });
+        
+        // 选项卡切换逻辑
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.classList.remove('active');
+                });
+                btn.classList.add('active');
+
+                const tab = btn.dataset.tab;
+                document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+                document.getElementById(`panel-${tab}`).classList.add('active');
+
+                // 控制“应用指针效果”测试悬浮按钮仅在金手指选项卡激活时显示
+                const theaterBtn = document.getElementById('theaterModeFloatingBtn');
+                if (tab === 'cursor') {
+                    theaterBtn.classList.remove('hidden');
+                    // 刷新一次渲染画布
+                    if (player) {
+                        player.updateCanvasDisplaySize();
+                    }
+                } else {
+                    theaterBtn.classList.add('hidden');
+                }
+            });
+        });
+
+        document.getElementById('clearBtn').onclick = () => location.reload();
+        document.getElementById('resetConfigBtn').onclick = () => { localStorage.removeItem('video_converter_config'); location.reload(); };
+
+        // 统一入口初始化
+        window.onload = function() {
+            loadConfig();
+            loadInitialDatabase();
+        };
+    </script>
+</body>
+</html>

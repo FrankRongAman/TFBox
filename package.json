@@ -1,0 +1,42 @@
+{
+  "name": "teewee-factory",
+  "version": "1.0.0",
+  "description": "TeeWee Factory —— 视频工作站（三版导出 + 智能水印 + 金手指指针）",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "release": "electron-builder --win --x64 --publish always"
+  },
+  "build": {
+    "appId": "com.teewee.factory",
+    "productName": "TeeWee Factory",
+    "win": {
+      "target": ["nsis", "portable"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "extraResources": [
+      {
+        "from": "ffmpeg.exe",
+        "to": "./"
+      }
+    ],
+    "publish": {
+      "provider": "github",
+      "owner": "YOUR_GITHUB_USERNAME",
+      "repo": "YOUR_REPO_NAME"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.3",
+    "fluent-ffmpeg": "^2.1.2"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.1"
+  }
+}

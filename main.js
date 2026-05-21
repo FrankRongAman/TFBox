@@ -1,0 +1,317 @@
+const { app, BrowserWindow, ipcMain, dialog } = require('electron')
+const path = require('path')
+const ffmpeg = require('fluent-ffmpeg')
+const fs = require('fs')
+const { autoUpdater } = require('electron-updater')
+
+// FFmpeg 路径
+const ffmpegPath = app.isPackaged
+  ? path.join(process.resourcesPath, 'ffmpeg.exe')
+  : path.join(__dirname, 'ffmpeg.exe')
+ffmpeg.setFfmpegPath(ffmpegPath)
+
+let mainWindow
+let currentFFmpeg = null
+
+// TempConfig 目录（软件所在目录下的 TempConfig 文件夹）
+function getTempConfigDir() {
+  // 开发阶段: 项目根目录; 打包后: exe 所在目录
+  const base = app.isPackaged
+    ? path.dirname(app.getPath('exe'))
+    : __dirname;
+  return path.join(base, 'TempConfig');
+}
+function getTempConfigPath() {
+  return path.join(getTempConfigDir(), 'config.json');
+}
+function ensureTempConfigDir() {
+  const dir = getTempConfigDir();
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+// 自动更新配置
+autoUpdater.autoDownload = false  // 发现更新后先通知，不自动下载
+autoUpdater.autoInstallOnAppQuit = true  // 退出时自动安装已下载的更新
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1400,
+    height: 900,
+    minWidth: 1000,
+    minHeight: 700,
+    title: "TeeWee Factory —— 视频工作站",
+    frame: false,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      webSecurity: false
+    }
+  })
+
+  mainWindow.loadFile('index.html');
+
+  // 关闭窗口时终止 FFmpeg 进程
+  mainWindow.on('close', (e) => {
+    e.preventDefault()
+    if (currentFFmpeg) {
+      try { currentFFmpeg.kill() } catch {}
+    }
+    mainWindow.destroy()
+  })
+}
+
+// 窗口控制
+ipcMain.on('minimize-window', () => {
+  mainWindow.minimize();
+});
+ipcMain.on('close-window', () => {
+  mainWindow.close();
+});
+
+app.whenReady().then(() => {
+  createWindow();
+  // 延迟几秒再检查更新，让窗口先渲染
+  setTimeout(() => autoUpdater.checkForUpdates(), 5000);
+});
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})
+
+// ==============================================
+//  自动更新事件
+// ==============================================
+autoUpdater.on('checking-for-update', () => {
+  mainWindow?.webContents.send('update-status', { status: 'checking' });
+});
+autoUpdater.on('update-available', (info) => {
+  mainWindow?.webContents.send('update-status', {
+    status: 'available',
+    version: info.version,
+    releaseDate: info.releaseDate,
+    releaseNotes: info.releaseNotes
+  });
+});
+autoUpdater.on('update-not-available', () => {
+  mainWindow?.webContents.send('update-status', { status: 'not-available' });
+});
+autoUpdater.on('download-progress', (progress) => {
+  mainWindow?.webContents.send('update-status', {
+    status: 'downloading',
+    percent: Math.round(progress.percent),
+    bytesPerSecond: progress.bytesPerSecond,
+    transferred: progress.transferred,
+    total: progress.total
+  });
+});
+autoUpdater.on('update-downloaded', () => {
+  mainWindow?.webContents.send('update-status', { status: 'downloaded' });
+});
+autoUpdater.on('error', (err) => {
+  mainWindow?.webContents.send('update-status', { status: 'error', message: err.message });
+});
+
+// 前端触发的检查更新
+ipcMain.handle('check-for-update', async () => {
+  autoUpdater.checkForUpdates();
+});
+// 前端触发的下载更新
+ipcMain.handle('download-update', async () => {
+  autoUpdater.downloadUpdate();
+});
+// 前端触发的立即重启安装
+ipcMain.handle('install-update', async () => {
+  autoUpdater.quitAndInstall();
+});
+
+// ==============================================
+//  FFmpeg 单视频转码
+// ==============================================
+ipcMain.handle('ffmpeg-convert', async (event, task) => {
+  const { inputPath, outputDir, fileName, width, height, offsetX, offsetY, bgType, bgPath, globalBlurLevel = 25 } = task;
+  const savePath = path.join(outputDir, fileName);
+
+  // 确保输出目录存在
+  if (!fs.existsSync(outputDir)) {
+    fs.mkdirSync(outputDir, { recursive: true });
+  }
+
+  return new Promise((resolve, reject) => {
+    let cmd = ffmpeg().input(inputPath);
+    let filterString = "";
+
+    if (bgType === "blur") {
+      cmd.input(inputPath);
+      const blurRadius = globalBlurLevel / 5;
+      filterString = [
+        `[0:v]scale=${width}:${height},boxblur=${blurRadius}:5[bg]`,
+        `[1:v]scale=w=-1:h=${height}[fg]`,
+        `[bg][fg]overlay=x=(W-w)/2+${offsetX}:y=(H-h)/2+${offsetY}[v]`
+      ];
+    }
+    else if ((bgType === "image" || bgType === "video") && bgPath) {
+      cmd.input(bgPath);
+      filterString = [
+        `[1:v]scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height}[bg]`,
+        `[0:v]scale=w=-1:h=${height}[fg]`,
+        `[bg][fg]overlay=x=(W-w)/2+${offsetX}:y=(H-h)/2+${offsetY}[v]`
+      ];
+    }
+    else {
+      filterString = `scale=w=-1:h=${height},pad=${width}:${height}:(ow-iw)/2+${offsetX}:(oh-ih)/2+${offsetY}:color=black`;
+    }
+
+    if (Array.isArray(filterString)) {
+      cmd.complexFilter(filterString).outputOptions("-map", "[v]");
+    } else {
+      cmd.videoFilters(filterString);
+    }
+
+    cmd.outputOptions("-map", "0:a?");
+    cmd.output(savePath);
+
+    currentFFmpeg = cmd;
+    cmd.on("progress", (progress) => {
+      mainWindow?.webContents.send("convert-progress", {
+        taskId: task.taskId,
+        percent: progress.percent || 0
+      });
+    });
+
+    cmd.on("end", () => {
+      currentFFmpeg = null;
+      resolve({ success: true, savePath });
+    });
+
+    cmd.on("error", (err) => {
+      currentFFmpeg = null;
+      reject(new Error(err.message));
+    });
+
+    cmd.run();
+  });
+});
+
+// ==============================================
+//  TempConfig 配置持久化
+// ==============================================
+ipcMain.handle('read-temp-config', async () => {
+  const cfgPath = getTempConfigPath();
+  try {
+    if (fs.existsSync(cfgPath)) {
+      return JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
+    }
+  } catch (e) { /* ignore corrupt file */ }
+  return {};
+});
+ipcMain.handle('write-temp-config', async (event, data) => {
+  ensureTempConfigDir();
+  fs.writeFileSync(getTempConfigPath(), JSON.stringify(data, null, 2), 'utf-8');
+  return true;
+});
+
+// ==============================================
+//  水印视频导出（FFmpeg）
+// ==============================================
+ipcMain.handle('ffmpeg-watermark-convert', async (event, task) => {
+  const {
+    taskId, inputPath, outputDir, fileName,
+    wmImagePath, wmOverlayX, wmOverlayY, wmWidth, wmHeight, wmOpacity, wmRotate
+  } = task;
+  const savePath = path.join(outputDir, fileName);
+
+  if (!fs.existsSync(outputDir)) {
+    fs.mkdirSync(outputDir, { recursive: true });
+  }
+
+  return new Promise((resolve, reject) => {
+    let cmd = ffmpeg().input(inputPath);
+
+    // 构建水印滤镜
+    let wmFilter = `[1:v]loop=-1:1,scale=${wmWidth}:${wmHeight}:force_original_aspect_ratio=decrease,format=rgba`;
+
+    // 透明度
+    const alpha = Math.max(0, Math.min(1, (wmOpacity || 100) / 100));
+    if (alpha < 1) {
+      wmFilter += `,colorchannelmixer=aa=${alpha}`;
+    }
+
+    // 旋转
+    if (wmRotate && wmRotate !== 0) {
+      const rad = (wmRotate * Math.PI / 180).toFixed(6);
+      wmFilter += `,rotate=${rad}:c=0x00000000`;
+    }
+
+    wmFilter += `[wm];[0:v][wm]overlay=${wmOverlayX}:${wmOverlayY}:shortest=1,format=yuv420p`;
+
+    cmd.input(wmImagePath);
+    cmd.complexFilter(wmFilter);
+    cmd.outputOptions("-map", "0:a?");
+    cmd.output(savePath);
+
+    currentFFmpeg = cmd;
+    cmd.on("progress", (progress) => {
+      mainWindow?.webContents.send("convert-progress", {
+        taskId: taskId,
+        percent: progress.percent || 0
+      });
+    });
+
+    cmd.on("end", () => {
+      currentFFmpeg = null;
+      resolve({ success: true, savePath });
+    });
+
+    cmd.on("error", (err) => {
+      currentFFmpeg = null;
+      reject(new Error(err.message));
+    });
+
+    cmd.run();
+  });
+});
+
+// ==============================================
+//  选择导出目录（系统对话框）
+// ==============================================
+ipcMain.handle('select-output-folder', async () => {
+  const { filePaths } = await dialog.showOpenDialog({
+    title: '选择导出目录',
+    properties: ['openDirectory']
+  });
+  return filePaths?.[0] || null;
+});
+
+// ==============================================
+//  批量转码（依次执行）
+// ==============================================
+ipcMain.handle('batch-convert', async (event, tasks) => {
+  for (const t of tasks) {
+    await ipcMain.invoke('ffmpeg-convert', event, t)
+  }
+  return { success: true }
+});
+
+// ==============================================
+//  获取文件路径
+// ==============================================
+ipcMain.handle('get-file-path', async (event, file) => {
+  return file.path
+});
+
+// ==============================================
+//  选择视频文件（系统对话框）
+// ==============================================
+ipcMain.handle('select-video-files', async () => {
+  const { filePaths } = await dialog.showOpenDialog({
+    title: '选择视频',
+    properties: ['openFile', 'multiSelections'],
+    filters: [
+      { name: 'Videos', extensions: ['mp4', 'mov', 'avi', 'mkv'] }
+    ]
+  });
+  return filePaths || [];
+});
