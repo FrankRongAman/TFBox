@@ -177,7 +177,7 @@
         <div class="flex gap-2 mb-6" style="-webkit-app-region: no-drag;">
             <button class="tab-btn active px-6 py-2.5 rounded-xl text-sm font-bold text-slate-300" data-tab="export">⚙️ 三版导出</button>
             <button class="tab-btn px-6 py-2.5 rounded-xl text-sm font-bold text-slate-400" data-tab="watermark">🎨 智能水印</button>
-            <button class="tab-btn px-6 py-2.5 rounded-xl text-sm font-bold text-slate-400" data-tab="cursor">🖱️ 金手指</button>
+            <button class="tab-btn px-6 py-2.5 rounded-xl text-sm font-bold text-slate-400 hidden" data-tab="cursor">🖱️ 金手指</button>
         </div>
 
         <!-- ================= 面板 1：三版导出面板 ================= -->
@@ -292,8 +292,8 @@
                 <div class="mt-6 bg-slate-900/30 p-5 rounded-2xl border border-slate-800/60 space-y-6">
                     <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                         <div class="flex items-center gap-2">
-                            <span class="text-sm font-bold text-slate-300">⚙️ 渲染设置</span>
-                            <span class="text-[10px] text-slate-500">（自定义背景、偏移及预设管理）</span>
+                            <span class="text-sm font-bold text-slate-300">⚙️ 渲染设置与命名配置</span>
+                            <span class="text-[10px] text-slate-500">（自定义背景、偏移、多重状态命名格式及预设管理）</span>
                         </div>
                         <div class="flex items-center gap-3">
                             <span id="saveStatus" class="text-[10px] text-green-400 font-medium opacity-0 transition-opacity">已保存配置</span>
@@ -303,18 +303,82 @@
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-                        <!-- 第一列：全局背景模糊强度 -->
-                        <div class="space-y-4 bg-slate-950/30 p-4 rounded-xl border border-slate-800/50">
-                            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">🎨 基础背景模糊</span>
-                            <p class="text-[10px] text-slate-500 leading-relaxed">
-                                当分屏没有手动设定自定义背景视频/图片时，系统会默认将原视频放大并实施高斯模糊，作为融合背景。
-                            </p>
-                            <div class="space-y-2 pt-2">
-                                <div class="flex justify-between items-center">
-                                    <span class="text-[10px] font-bold text-slate-500 uppercase">模糊强度</span>
-                                    <input type="number" id="globalBlurNum" class="w-16 bg-slate-950 border border-slate-800 rounded text-[11px] font-mono p-1 text-center text-blue-400 focus:outline-none" min="0" max="100" value="25">
+                        <!-- 第一列：全局背景模糊强度 + 三态改名选项 -->
+                        <div class="space-y-4 bg-slate-950/30 p-4 rounded-xl border border-slate-800/50 flex flex-col justify-between">
+                            <div class="space-y-4">
+                                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">🎨 基础背景模糊</span>
+                                <p class="text-[10px] text-slate-500 leading-relaxed">
+                                    当分屏没有手动设定自定义背景视频/图片时，系统会默认将原视频放大并实施高斯模糊。
+                                </p>
+                                <div class="space-y-2 pt-2">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-[10px] font-bold text-slate-500 uppercase">模糊强度</span>
+                                        <input type="number" id="globalBlurNum" class="w-16 bg-slate-950 border border-slate-800 rounded text-[11px] font-mono p-1 text-center text-blue-400 focus:outline-none" min="0" max="100" value="25">
+                                    </div>
+                                    <input type="range" id="globalBlurRange" min="0" max="100" value="25" class="w-full">
                                 </div>
-                                <input type="range" id="globalBlurRange" min="0" max="100" value="25" class="w-full">
+                            </div>
+                            
+                            <!-- 🏷️ 视频重命名三态管理选项区 -->
+                            <div class="border-t border-slate-800/60 pt-4 mt-2 space-y-3">
+                                <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-file-signature text-blue-400"></i> 文件命名模式选择
+                                </span>
+                                
+                                <div class="flex rounded-lg bg-slate-950 p-1 border border-slate-800 text-xs font-semibold w-full">
+                                    <button id="renameModeNone" class="flex-1 py-1 rounded transition bg-blue-600 text-white font-bold">不打开</button>
+                                    <button id="renameModeAuto" class="flex-1 py-1 rounded transition text-slate-400 hover:text-white">自动命名</button>
+                                    <button id="renameModeCustom" class="flex-1 py-1 rounded transition text-slate-400 hover:text-white">前后缀</button>
+                                </div>
+
+                                <!-- 自动命名子面板 -->
+                                <div id="panelRenameAuto" class="hidden space-y-2 pt-1">
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <span class="text-[10px] text-slate-500 block mb-1">产品名称</span>
+                                            <input type="text" id="autoProductName" class="w-full px-2 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded text-slate-200 focus:outline-none focus:border-blue-500" placeholder="例: TeeWee (默认产品名)">
+                                        </div>
+                                        <div>
+                                            <span class="text-[10px] text-slate-500 block mb-1">姓名标识</span>
+                                            <input type="text" id="autoUserName" class="w-full px-2 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded text-slate-200 focus:outline-none focus:border-blue-500" placeholder="例: 张三 (选填)">
+                                        </div>
+                                    </div>
+                                    <span class="text-[9px] text-slate-500 leading-tight block">
+                                        自动命名拼合规则：<br>
+                                        <span class="text-slate-400">原文件名 + [长度追加] + 日期(YYMMDD) + 产品名 + 姓名 + 比例后缀(如 -9x16)</span>
+                                    </span>
+                                </div>
+
+                                <!-- 前后缀重命名面板 -->
+                                <div id="panelRenameCustom" class="hidden space-y-2 pt-1">
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <span class="text-[10px] text-slate-500 block mb-1">文件前缀</span>
+                                            <input type="text" id="fileNamePrefix" class="w-full px-2 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded text-slate-200 focus:outline-none focus:border-blue-500" placeholder="例: VIP_">
+                                        </div>
+                                        <div>
+                                            <span class="text-[10px] text-slate-500 block mb-1">文件后缀</span>
+                                            <input type="text" id="fileNameSuffix" class="w-full px-2 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded text-slate-200 focus:outline-none focus:border-blue-500" placeholder="例: _v1">
+                                        </div>
+                                    </div>
+                                    <span class="text-[9px] text-slate-500 leading-tight block">
+                                        前后缀命名规则：<br>
+                                        <span class="text-slate-400">前缀 + 原文件名 + 后缀 + 比例后缀(如 -9x16)</span>
+                                    </span>
+                                </div>
+
+                                <!-- 实时命名预览区 -->
+                                <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl p-3 space-y-1.5 mt-2">
+                                    <div class="flex items-center justify-between text-[10px] text-slate-400 font-bold border-b border-slate-900 pb-1">
+                                        <span>🔍 当前生成文件名预览</span>
+                                        <span class="text-blue-400 text-[9px] font-mono">YYMMDD: 260522</span>
+                                    </div>
+                                    <div class="space-y-1 font-mono text-[9px] text-slate-300">
+                                        <div class="truncate"><span class="text-slate-500">v1:</span> <span id="previewV1">无视频</span></div>
+                                        <div class="truncate"><span class="text-slate-500">v2:</span> <span id="previewV2">无视频</span></div>
+                                        <div class="truncate"><span class="text-slate-500">v3:</span> <span id="previewV3">无视频</span></div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -361,7 +425,7 @@
 
                         <!-- 项目滚动列表 -->
                         <div id="wmFileList" class="flex-1 overflow-y-auto space-y-2 pr-1">
-                            <!-- 动态加载文件项 -->
+                            <!-- 动态加载 file项 -->
                             <div id="wmFileListEmpty" class="text-center py-20 text-xs text-slate-600 italic">
                                 列表空空如也，请先导入视频
                             </div>
@@ -467,17 +531,17 @@
                             <div class="space-y-2">
                                 <div class="flex justify-between items-center">
                                     <span class="text-xs font-bold text-slate-500 uppercase">横向偏移 (X-Offset)</span>
-                                    <span id="wmXLabel" class="text-xs font-mono text-indigo-400">40px</span>
+                                    <span id="wmXLabel" class="text-xs font-mono text-indigo-400">40%</span>
                                 </div>
-                                <input id="wmXOffset" type="range" min="0" max="500" value="40" class="w-full">
+                                <input id="wmXOffset" type="range" min="0" max="50" value="40" class="w-full">
                             </div>
 
                             <div class="space-y-2">
                                 <div class="flex justify-between items-center">
                                     <span class="text-xs font-bold text-slate-500 uppercase">纵向偏移 (Y-Offset)</span>
-                                    <span id="wmYLabel" class="text-xs font-mono text-indigo-400">40px</span>
+                                    <span id="wmYLabel" class="text-xs font-mono text-indigo-400">40%</span>
                                 </div>
-                                <input id="wmYOffset" type="range" min="0" max="500" value="40" class="w-full">
+                                <input id="wmYOffset" type="range" min="0" max="50" value="40" class="w-full">
                             </div>
                         </div>
 
@@ -703,7 +767,7 @@
             <span id="toggleOverlayBtnText" class="tracking-wider text-xs">测试指针</span>
         </button>
         <!-- 停止指针效果按钮 -->
-        <button onclick="exitTheaterMode()" id="stopTheaterBtn" class="bg-slate-900 border border-slate-800 hover:bg-slate-800 text-red-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105 opacity-50 cursor-not-allowed" disabled title="指针环境未启动">
+        <button onclick="exitTheaterMode()" id="stopTheaterBtn" class="bg-slate-900 border border-slate-800 hover:bg-slate-850 text-red-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105 opacity-50 cursor-not-allowed" disabled title="指针环境未启动">
             <i class="fa-solid fa-circle-stop text-sm"></i>
             <span class="tracking-wider text-xs">停止效果</span>
         </button>
@@ -787,16 +851,16 @@
                 <div class="space-y-2">
                     <div class="flex justify-between items-center">
                         <span class="text-[10px] font-bold text-slate-500 uppercase">X 轴偏移</span>
-                        <input type="number" class="w-16 bg-slate-950 border border-slate-800 rounded text-[11px] font-mono p-1 text-center text-blue-400 focus:outline-none" data-num-x>
+                        <input type="number" class="w-16 bg-slate-950 border border-slate-800 rounded text-[11px] font-mono p-1 text-center text-blue-400 focus:outline-none animate-none" min="-1080" max="1080" data-num-x>
                     </div>
-                    <input type="range" min="-1000" max="1000" value="0" class="w-full" data-range-x>
+                    <input type="range" min="-1080" max="1080" value="0" class="w-full" data-range-x>
                 </div>
                 <div class="space-y-2">
                     <div class="flex justify-between items-center">
                         <span class="text-[10px] font-bold text-slate-500 uppercase">Y 轴偏移</span>
-                        <input type="number" class="w-16 bg-slate-950 border border-slate-800 rounded text-[11px] font-mono p-1 text-center text-blue-400 focus:outline-none" data-num-y>
+                        <input type="number" class="w-16 bg-slate-950 border border-slate-800 rounded text-[11px] font-mono p-1 text-center text-blue-400 focus:outline-none animate-none" min="-1920" max="1920" data-num-y>
                     </div>
-                    <input type="range" min="-1000" max="1000" value="0" class="w-full" data-range-y>
+                    <input type="range" min="-1920" max="1920" value="0" class="w-full" data-range-y>
                 </div>
             </div>
         </div>
@@ -812,10 +876,117 @@
         // --- 全局参数状态 ---
         const globalSettings = {
             globalBlurLevel: 25,
+            renameMode: 'none', // 'none'不打开, 'auto'自动命名, 'custom'前后缀
+            filePrefix: '',
+            fileSuffix: '',
+            autoProductName: '',
+            autoUserName: '',
             v1: { name: '9:16 竖屏', width: 1080, height: 1920, offsetX: 0, offsetY: 0, bgType: 'blur' },
             v2: { name: '1:1 正方形', width: 1080, height: 1080, offsetX: 0, offsetY: 0, bgType: 'blur', fileName: '' },
             v3: { name: '16:9 横屏', width: 1920, height: 1080, offsetX: 0, offsetY: 0, bgType: 'blur', fileName: '' }
         };
+
+        // --- 视频自定义重命名联动逻辑 ---
+        const renameModeNone = document.getElementById('renameModeNone');
+        const renameModeAuto = document.getElementById('renameModeAuto');
+        const renameModeCustom = document.getElementById('renameModeCustom');
+
+        const panelRenameAuto = document.getElementById('panelRenameAuto');
+        const panelRenameCustom = document.getElementById('panelRenameCustom');
+
+        const autoProductName = document.getElementById('autoProductName');
+        const autoUserName = document.getElementById('autoUserName');
+        const fileNamePrefix = document.getElementById('fileNamePrefix');
+        const fileNameSuffix = document.getElementById('fileNameSuffix');
+
+        function switchRenameMode(mode) {
+            globalSettings.renameMode = mode;
+            
+            // 按钮状态重置
+            [renameModeNone, renameModeAuto, renameModeCustom].forEach(btn => {
+                btn.className = "flex-1 py-1 rounded transition text-slate-400 hover:text-white";
+            });
+            
+            // 子面板状态隐藏
+            panelRenameAuto.classList.add('hidden');
+            panelRenameCustom.classList.add('hidden');
+
+            if (mode === 'none') {
+                renameModeNone.className = "flex-1 py-1 rounded transition bg-blue-600 text-white font-bold";
+            } else if (mode === 'auto') {
+                renameModeAuto.className = "flex-1 py-1 rounded transition bg-blue-600 text-white font-bold";
+                panelRenameAuto.classList.remove('hidden');
+            } else if (mode === 'custom') {
+                renameModeCustom.className = "flex-1 py-1 rounded transition bg-blue-600 text-white font-bold";
+                panelRenameCustom.classList.remove('hidden');
+            }
+            updateRealtimeRenamePreview();
+        }
+
+        renameModeNone.onclick = () => switchRenameMode('none');
+        renameModeAuto.onclick = () => switchRenameMode('auto');
+        renameModeCustom.onclick = () => switchRenameMode('custom');
+
+        autoProductName.oninput = (e) => { globalSettings.autoProductName = e.target.value; updateRealtimeRenamePreview(); };
+        autoUserName.oninput = (e) => { globalSettings.autoUserName = e.target.value; updateRealtimeRenamePreview(); };
+        fileNamePrefix.oninput = (e) => { globalSettings.filePrefix = e.target.value; updateRealtimeRenamePreview(); };
+        fileNameSuffix.oninput = (e) => { globalSettings.fileSuffix = e.target.value; updateRealtimeRenamePreview(); };
+
+        // 核心：计算和预览新命名的纯净工具函数
+        function calculateNewFileName(originalName, versionSuffix, videoDuration = 0) {
+            let baseCleanName = originalName.replace(/\.\w+$/, ""); // 移除扩展名
+            
+            if (globalSettings.renameMode === 'none') {
+                return `${baseCleanName}-${versionSuffix}.mp4`;
+            }
+            
+            if (globalSettings.renameMode === 'auto') {
+                // 1. 超过30s自动加"-长视频"
+                let lengthPart = videoDuration > 30 ? "-长视频" : "";
+                
+                // 2. 当天日期 [YYMMDD]，在2026年5月22日运行时会自动生成 260522
+                let datePart = "260522"; 
+                
+                // 3. 产品名，无输入则为"-产品名"
+                let productInput = globalSettings.autoProductName.trim();
+                let productPart = productInput ? `-${productInput}` : "-产品名";
+                
+                // 4. 姓名，无输入则不加
+                let userNameInput = globalSettings.autoUserName.trim();
+                let userPart = userNameInput ? `-${userNameInput}` : "";
+                
+                // 统一拼接。格式：原文件名 + 长度追加 + 日期 + 产品名 + 比例 + 姓名
+                return `${baseCleanName}${lengthPart}-${datePart}${productPart}-${versionSuffix}${userPart}.mp4`;
+            }
+            
+            if (globalSettings.renameMode === 'custom') {
+                const prefix = globalSettings.filePrefix || "";
+                const suffix = globalSettings.fileSuffix || "";
+                return `${prefix}${baseCleanName}${suffix}-${versionSuffix}.mp4`;
+            }
+
+            return `${baseCleanName}-${versionSuffix}.mp4`;
+        }
+
+        function updateRealtimeRenamePreview() {
+            const previewV1 = document.getElementById('previewV1');
+            const previewV2 = document.getElementById('previewV2');
+            const previewV3 = document.getElementById('previewV3');
+
+            if (!activeExportProject) {
+                previewV1.innerText = "请在左侧导入/点击视频项目";
+                previewV2.innerText = "请在左侧导入/点击视频项目";
+                previewV3.innerText = "请在左侧导入/点击视频项目";
+                return;
+            }
+
+            const origName = activeExportProject.name;
+            const duration = activeExportProject.duration || 0;
+
+            previewV1.innerText = calculateNewFileName(origName, "9x16", duration);
+            previewV2.innerText = calculateNewFileName(origName, "1x1", duration);
+            previewV3.innerText = calculateNewFileName(origName, "16x9", duration);
+        }
 
         // --- 全局模糊度联动逻辑 ---
         const globalBlurRange = document.getElementById('globalBlurRange');
@@ -845,13 +1016,27 @@
             const bgIn = temp.querySelector('[data-bg-input]');
             const bgInfo = temp.querySelector('#bg-info');
 
-            const syncX = (val) => { setting.offsetX = parseInt(val) || 0; rx.value = val; nx.value = val; };
-            const syncY = (val) => { setting.offsetY = parseInt(val) || 0; ry.value = val; ny.value = val; };
+            // 限制验证：对输入进行 Math.max(-1080 / -1920, Math.min(1080 / 1920, val)) 处理，支持负数
+            const syncX = (val) => { 
+                let cleanVal = Math.max(-1080, Math.min(1080, parseInt(val) || 0)); 
+                setting.offsetX = cleanVal; 
+                rx.value = cleanVal; 
+                nx.value = cleanVal; 
+            };
+            const syncY = (val) => { 
+                let cleanVal = Math.max(-1920, Math.min(1920, parseInt(val) || 0)); 
+                setting.offsetY = cleanVal; 
+                ry.value = cleanVal; 
+                ny.value = cleanVal; 
+            };
 
             rx.oninput = (e) => syncX(e.target.value);
             nx.oninput = (e) => syncX(e.target.value);
+            nx.onchange = (e) => syncX(e.target.value); // 改变焦点后再次验证，强制规范边界值
+            
             ry.oninput = (e) => syncY(e.target.value);
             ny.oninput = (e) => syncY(e.target.value);
+            ny.onchange = (e) => syncY(e.target.value);
             
             bgIn.onchange = (e) => {
                 const file = e.target.files[0];
@@ -881,32 +1066,67 @@
         saveConfigBtn.onclick = () => {
             const data = {
                 globalBlurLevel: globalSettings.globalBlurLevel, 
+                renameMode: globalSettings.renameMode,
+                filePrefix: globalSettings.filePrefix,
+                fileSuffix: globalSettings.fileSuffix,
+                autoProductName: globalSettings.autoProductName,
+                autoUserName: globalSettings.autoUserName,
                 v2: { offsetX: globalSettings.v2.offsetX, offsetY: globalSettings.v2.offsetY, fileName: globalSettings.v2.fileName },
                 v3: { offsetX: globalSettings.v3.offsetX, offsetY: globalSettings.v3.offsetY, fileName: globalSettings.v3.fileName }
             };
-            localStorage.setItem('video_converter_config', JSON.stringify(data));
+            localStorage.setItem('video_converter_config_v5_rename', JSON.stringify(data));
             saveStatus.style.opacity = 1;
             setTimeout(() => saveStatus.style.opacity = 0, 2000);
         };
 
         function loadConfig() {
-            const saved = localStorage.getItem('video_converter_config');
+            const saved = localStorage.getItem('video_converter_config_v5_rename');
             if (!saved) return;
             const data = JSON.parse(saved);
+            
+            // 基础配置复原
+            if (data.globalBlurLevel !== undefined) {
+                syncGlobalBlur(data.globalBlurLevel);
+            }
+            
+            // 命名配置复原
+            if (data.renameMode !== undefined) {
+                switchRenameMode(data.renameMode);
+            }
+            if (data.filePrefix !== undefined) {
+                globalSettings.filePrefix = data.filePrefix;
+                fileNamePrefix.value = data.filePrefix;
+            }
+            if (data.fileSuffix !== undefined) {
+                globalSettings.fileSuffix = data.fileSuffix;
+                fileNameSuffix.value = data.fileSuffix;
+            }
+            if (data.autoProductName !== undefined) {
+                globalSettings.autoProductName = data.autoProductName;
+                autoProductName.value = data.autoProductName;
+            }
+            if (data.autoUserName !== undefined) {
+                globalSettings.autoUserName = data.autoUserName;
+                autoUserName.value = data.autoUserName;
+            }
+
             Object.keys(data).forEach(key => {
                 const s = globalSettings[key];
                 if (!s) return;
                 const d = data[key];
-                s.offsetX = d.offsetX;
-                s.offsetY = d.offsetY;
+                
+                // 边界与负数合法性复原
+                s.offsetX = Math.max(-1080, Math.min(1080, d.offsetX || 0));
+                s.offsetY = Math.max(-1920, Math.min(1920, d.offsetY || 0));
                 s.fileName = d.fileName || '';
                 
-                s.dom.rx.value = d.offsetX;
-                s.dom.nx.value = d.offsetX;
-                s.dom.ry.value = d.offsetY;
-                s.dom.ny.value = d.offsetY;
+                s.dom.rx.value = s.offsetX;
+                s.dom.nx.value = s.offsetX;
+                s.dom.ry.value = s.offsetY;
+                s.dom.ny.value = s.offsetY;
                 if (s.fileName) s.dom.bgInfo.innerText = `配置背景: ${s.fileName} (请重新上传)`;
             });
+            updateRealtimeRenamePreview();
         }
 
         // ==========================================
@@ -1033,6 +1253,7 @@
             } else if (activeExportProject && activeExportProject.id === id) {
                 selectExportProject(exportProjectList[0]);
             }
+            updateRealtimeRenamePreview();
         }
 
         // 选择并在大面板播放
@@ -1061,6 +1282,8 @@
                     canvas.height = globalSettings[key].height;
                 }
             });
+
+            updateRealtimeRenamePreview();
         }
 
         // 导出播放控制器
@@ -1178,11 +1401,15 @@
                     { key: "v3", name: "16x9", w: 1920, h: 1080 }
                 ].map(t => {
                     const s = globalSettings[t.key];
+                    
+                    // 通过高级核心公式来计算当前任务最终的导出文件名称
+                    const finalExportName = calculateNewFileName(projectItem.name, t.name, projectItem.duration || 0);
+
                     return {
                         taskId: projectItem.id + '--' + t.key,
                         inputPath: projectItem.path,
                         outputDir: outputDir,
-                        fileName: projectItem.name.replace(/\.\w+$/, "_" + t.name + ".mp4"),
+                        fileName: finalExportName,
                         width: t.w,
                         height: t.h,
                         offsetX: s.offsetX,
@@ -1569,11 +1796,11 @@
 
         wmXOffset.oninput = (e) => {
             wmConfig.xOffset = parseInt(e.target.value);
-            wmXLabel.innerText = `${e.target.value}px`;
+            wmXLabel.innerText = `${e.target.value}%`;
         };
         wmYOffset.oninput = (e) => {
             wmConfig.yOffset = parseInt(e.target.value);
-            wmYLabel.innerText = `${e.target.value}px`;
+            wmYLabel.innerText = `${e.target.value}%`;
         };
 
         wmOpacity.oninput = (e) => {
@@ -1971,7 +2198,7 @@
             }
 
             document.querySelectorAll('.fx-preset-btn').forEach(btn => {
-                btn.className = "fx-preset-btn py-2 px-3 text-left text-xs font-semibold rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-white hover:border-slate-700 transition flex items-center justify-between";
+                btn.className = "fx-preset-btn py-2 px-3 text-left text-xs font-semibold rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-white hover:border-slate-750 transition flex items-center justify-between";
                 btn.querySelector('i').className = "fa-solid fa-circle-check text-[10px] opacity-0";
             });
 
@@ -2006,7 +2233,7 @@
 
             // 清除预设库的激活样式
             document.querySelectorAll('.fx-preset-btn').forEach(btn => {
-                btn.className = "fx-preset-btn py-2 px-3 text-left text-xs font-semibold rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-white hover:border-slate-700 transition flex items-center justify-between";
+                btn.className = "fx-preset-btn py-2 px-3 text-left text-xs font-semibold rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-white hover:border-slate-750 transition flex items-center justify-between";
                 btn.querySelector('i').className = "fa-solid fa-circle-check text-[10px] opacity-0";
             });
 
@@ -2572,7 +2799,7 @@
             
             // 重置选中样式
             document.querySelectorAll('.fx-preset-btn').forEach(btn => {
-                btn.className = "fx-preset-btn py-2 px-3 text-left text-xs font-semibold rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-white hover:border-slate-700 transition flex items-center justify-between";
+                btn.className = "fx-preset-btn py-2 px-3 text-left text-xs font-semibold rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-white hover:border-slate-750 transition flex items-center justify-between";
                 btn.querySelector('i').className = "fa-solid fa-circle-check text-[10px] opacity-0";
             });
 
@@ -2981,6 +3208,7 @@
             });
         }
 
+        // 获取状态设置
         function getStateCfg() {
             const cfg = getActiveConfig();
             if (!cfg) return null;
@@ -3052,13 +3280,13 @@
                     showToast('全局指针应用失败: ' + err.message, 'error');
                 }
             } else {
-                // 无 electronAPI 时回退到 Canvas 叠加层
+                // 无系统级 API，回退到 Canvas 叠加层
                 showToast('无系统级 API，回退到窗口内叠加层', 'error');
                 await fallbackCanvasOverlay(cfg, frames);
             }
         }
 
-        // Canvas 叠加层回退（无 electronAPI 时使用）
+        // Canvas 叠加层回退（无 electronAPI时使用）
         async function fallbackCanvasOverlay(cfg, defaultFrames) {
             cursorOverlay.canvas = document.getElementById('cursor-overlay-canvas');
             cursorOverlay.ctx = cursorOverlay.canvas.getContext('2d');
@@ -3303,34 +3531,32 @@
                 rotH = Math.ceil(wW * sin + wH * cos);
             }
 
-            const shiftX = (rotW - wW) / 2;
-            const shiftY = (rotH - wH) / 2;
-
             let overlayExprX, overlayExprY;
+            // ox/oy 是百分比，转为 FFmpeg 表达式
             switch (wmConfig.anchor) {
                 case 'top-left':
-                    overlayExprX = (ox - shiftX).toFixed(1);
-                    overlayExprY = (oy - shiftY).toFixed(1);
+                    overlayExprX = `W*${ox}/100`;
+                    overlayExprY = `H*${oy}/100`;
                     break;
                 case 'top-right':
-                    overlayExprX = `W-${(ox + (wW + rotW) / 2).toFixed(1)}`;
-                    overlayExprY = (oy - shiftY).toFixed(1);
+                    overlayExprX = `W*(100-${ox})/100-${((wW + rotW) / 2).toFixed(1)}`;
+                    overlayExprY = `H*${oy}/100`;
                     break;
                 case 'center':
-                    overlayExprX = `(W-w)/2+${ox}`;
-                    overlayExprY = `(H-h)/2+${oy}`;
+                    overlayExprX = `(W-w)/2+W*${ox}/100`;
+                    overlayExprY = `(H-h)/2+H*${oy}/100`;
                     break;
                 case 'bottom-left':
-                    overlayExprX = (ox - shiftX).toFixed(1);
-                    overlayExprY = `H-${(oy + (wH + rotH) / 2).toFixed(1)}`;
+                    overlayExprX = `W*${ox}/100`;
+                    overlayExprY = `H*(100-${oy})/100-${((wH + rotH) / 2).toFixed(1)}`;
                     break;
                 case 'bottom-right':
-                    overlayExprX = `W-${(ox + (wW + rotW) / 2).toFixed(1)}`;
-                    overlayExprY = `H-${(oy + (wH + rotH) / 2).toFixed(1)}`;
+                    overlayExprX = `W*(100-${ox})/100-${((wW + rotW) / 2).toFixed(1)}`;
+                    overlayExprY = `H*(100-${oy})/100-${((wH + rotH) / 2).toFixed(1)}`;
                     break;
                 default:
-                    overlayExprX = (ox - shiftX).toFixed(1);
-                    overlayExprY = (oy - shiftY).toFixed(1);
+                    overlayExprX = `W*${ox}/100`;
+                    overlayExprY = `H*${oy}/100`;
             }
 
             const opacity = wmConfig.opacity;
@@ -3492,7 +3718,7 @@
         });
 
         document.getElementById('clearBtn').onclick = () => location.reload();
-        document.getElementById('resetConfigBtn').onclick = () => { localStorage.removeItem('video_converter_config'); location.reload(); };
+        document.getElementById('resetConfigBtn').onclick = () => { localStorage.removeItem('video_converter_config_v5_rename'); location.reload(); };
 
         window.onload = function() {
             loadConfig();

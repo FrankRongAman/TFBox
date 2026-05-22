@@ -27,35 +27,21 @@ function safeSend(channel, data) {
   }
 }
 
-const REG_ROOT_PS = 'HKCU:\\Software\\TeeWeeFactory'
-const REG_ROOT = 'HKCU\\Software\\TeeWeeFactory'
+// 配置文件路径 (userData 跨会话持久化, 无编码问题)
+const CONFIG_PATH = path.join(app.getPath('userData'), 'config.json')
 
-// 注册表读取 helper (用 PowerShell 确保 Unicode 路径正确)
-function regRead(valueName) {
-  return new Promise((resolve) => {
-    execFile('powershell', [
-      '-NoProfile',
-      '-Command',
-      `& { try { (Get-ItemProperty -Path '${REG_ROOT_PS}' -Name '${valueName}').${valueName} } catch { } }`
-    ], { encoding: 'utf8' }, (err, stdout) => {
-      if (err) return resolve(null)
-      resolve(stdout.trim() || null)
-    })
-  })
+function readConfig() {
+  try {
+    if (!fs.existsSync(CONFIG_PATH)) return {}
+    return JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf-8'))
+  } catch { return {} }
 }
 
-// 注册表写入 helper (用 PowerShell 确保 Unicode 路径正确)
-function regWrite(valueName, data) {
-  return new Promise((resolve) => {
-    const escaped = data.replace(/'/g, "''")
-    execFile('powershell', [
-      '-NoProfile',
-      '-Command',
-      `& { New-Item -Path '${REG_ROOT_PS}' -Force | Out-Null; Set-ItemProperty -Path '${REG_ROOT_PS}' -Name '${valueName}' -Value '${escaped}' }`
-    ], (err) => {
-      resolve(!err)
-    })
-  })
+function writeConfig(data) {
+  try {
+    fs.writeFileSync(CONFIG_PATH, JSON.stringify(data, null, 2), 'utf-8')
+    return true
+  } catch { return false }
 }
 
 // 自动更新配置
@@ -181,24 +167,32 @@ ipcMain.handle('ffmpeg-convert', async (event, task) => {
     let filterString = "";
 
     if (bgType === "blur") {
-      cmd.input(inputPath);
       const blurRadius = globalBlurLevel / 5;
       filterString = [
-        `[0:v]scale=${width}:${height},boxblur=${blurRadius}:5[bg]`,
-        `[1:v]scale=w=-1:h=${height}[fg]`,
+        `[0:v]split=2[bgraw][fgraw];[bgraw]scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},boxblur=${blurRadius}:5,colorlevels=rimax=0.35:gimax=0.35:bimax=0.35[bg]`,
+        `[fgraw]scale=${width}:${height}:force_original_aspect_ratio=decrease[fg]`,
         `[bg][fg]overlay=x=(W-w)/2+${offsetX}:y=(H-h)/2+${offsetY}[v]`
       ];
     }
-    else if ((bgType === "image" || bgType === "video") && bgPath) {
-      cmd.input(bgPath);
+    else if (bgType === "video" && bgPath) {
+      cmd.input(bgPath).inputOptions('-stream_loop', '-1');
       filterString = [
         `[1:v]scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height}[bg]`,
-        `[0:v]scale=w=-1:h=${height}[fg]`,
+        `[0:v]scale=${width}:${height}:force_original_aspect_ratio=decrease[fg]`,
+        `[bg][fg]overlay=x=(W-w)/2+${offsetX}:y=(H-h)/2+${offsetY}[v]`
+      ];
+    }
+    else if (bgType === "image" && bgPath) {
+      cmd.input(bgPath);
+      filterString = [
+        `[1:v]loop=-1:1,scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height}[bg]`,
+        `[0:v]scale=${width}:${height}:force_original_aspect_ratio=decrease[fg]`,
         `[bg][fg]overlay=x=(W-w)/2+${offsetX}:y=(H-h)/2+${offsetY}[v]`
       ];
     }
     else {
-      filterString = `scale=w=-1:h=${height},pad=${width}:${height}:(ow-iw)/2+${offsetX}:(oh-ih)/2+${offsetY}:color=black`;
+      // 无自定义背景：等比放大填满画面（cover），裁剪溢出
+      filterString = `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height}`;
     }
 
     if (Array.isArray(filterString)) {
@@ -207,7 +201,7 @@ ipcMain.handle('ffmpeg-convert', async (event, task) => {
       cmd.videoFilters(filterString);
     }
 
-    cmd.outputOptions("-map", "0:a?");
+    cmd.outputOptions("-map", "0:a?", "-preset", "ultrafast");
     cmd.output(savePath);
 
     currentFFmpeg = cmd;
@@ -236,12 +230,14 @@ ipcMain.handle('ffmpeg-convert', async (event, task) => {
 //  TempConfig 配置持久化
 // ==============================================
 ipcMain.handle('read-temp-config', async () => {
-  const val = await regRead('ExportPath');
-  return val ? { exportPath: val } : {};
+  const cfg = readConfig();
+  return cfg.exportPath ? { exportPath: cfg.exportPath } : {};
 });
 ipcMain.handle('write-temp-config', async (event, data) => {
   if (data && data.exportPath) {
-    await regWrite('ExportPath', data.exportPath);
+    const cfg = readConfig();
+    cfg.exportPath = data.exportPath;
+    writeConfig(cfg);
   }
   return true;
 });
