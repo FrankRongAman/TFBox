@@ -698,7 +698,7 @@
     <!-- 右下角悬浮：全屏演示应用控制按钮区 -->
     <div class="fixed bottom-6 right-6 z-40 hidden flex items-center gap-2" id="theaterModeFloatingBtn">
         <!-- 窗口指针叠加切换按钮 -->
-        <button onclick="toggleCursorOverlay()" id="toggleOverlayBtn" class="bg-slate-900 border border-slate-800 hover:border-indigo-500/50 text-indigo-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105" title="替换系统鼠标为自定义指针（全局）">
+        <button onclick="enterTheaterMode()" id="toggleOverlayBtn" class="bg-slate-900 border border-slate-800 hover:border-indigo-500/50 text-indigo-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105" title="替换系统鼠标为自定义指针（全局）">
             <i class="fa-solid fa-arrow-pointer text-sm"></i>
             <span id="toggleOverlayBtnText" class="tracking-wider text-xs">测试指针</span>
         </button>
@@ -708,9 +708,9 @@
             <span class="tracking-wider text-xs">停止效果</span>
         </button>
         <!-- 应用与全屏演示效果按钮 -->
-        <button onclick="enterTheaterMode()" class="glow-btn bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105 animate-pulse" title="点击启动全屏演示沙盒">
+        <button onclick="toggleCursorOverlay()" id="applyCursorBtn" class="glow-btn bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105 animate-pulse" title="替换系统鼠标为自定义指针（全局）">
             <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
-            <span class="tracking-wider text-xs">应用指针</span>
+            <span id="applyCursorBtnText" class="tracking-wider text-xs">应用指针</span>
         </button>
     </div>
 
@@ -3042,8 +3042,8 @@
                     await window.electronAPI.applyGlobalCursor({ frames: frameList, hotX: scaledHotX, hotY: scaledHotY, fps, scale });
                     cursorOverlay.active = true;
 
-                    const btn = document.getElementById('toggleOverlayBtn');
-                    const txt = document.getElementById('toggleOverlayBtnText');
+                    const btn = document.getElementById('applyCursorBtn');
+                    const txt = document.getElementById('applyCursorBtnText');
                     if (btn) { btn.className = 'bg-red-950/40 border border-red-800/40 text-red-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105'; btn.title = '恢复系统鼠标'; }
                     if (txt) txt.innerText = '禁用指针';
 
@@ -3083,8 +3083,8 @@
             cursorOverlay._boundMove = (e) => { cursorOverlay.mouseX = e.clientX; cursorOverlay.mouseY = e.clientY; };
             document.addEventListener('mousemove', cursorOverlay._boundMove);
 
-            const btn = document.getElementById('toggleOverlayBtn');
-            const txt = document.getElementById('toggleOverlayBtnText');
+            const btn = document.getElementById('applyCursorBtn');
+            const txt = document.getElementById('applyCursorBtnText');
             if (btn) btn.className = 'bg-red-950/40 border border-red-800/40 text-red-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105';
             if (txt) txt.innerText = '禁用指针';
 
@@ -3120,8 +3120,8 @@
             });
 
             // 恢复按钮
-            const btn = document.getElementById('toggleOverlayBtn');
-            const txt = document.getElementById('toggleOverlayBtnText');
+            const btn = document.getElementById('applyCursorBtn');
+            const txt = document.getElementById('applyCursorBtnText');
             if (btn) { btn.className = 'bg-slate-900 border border-slate-800 hover:border-indigo-500/50 text-indigo-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105'; btn.title = '替换系统鼠标为自定义指针（全局）'; }
             if (txt) txt.innerText = '测试指针';
         }

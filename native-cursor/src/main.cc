@@ -18,6 +18,20 @@
 #include <queue>
 #include <mutex>
 #include <algorithm>
+#include <fstream>
+
+// Debug logging
+static void DebugLog(const char* msg) {
+    static std::ofstream log;
+    if (!log.is_open()) {
+        char path[MAX_PATH];
+        GetTempPathA(MAX_PATH, path);
+        strcat_s(path, "teewee-cursor.log");
+        log.open(path, std::ios::app);
+    }
+    if (log.is_open()) log << msg << std::endl;
+}
+#define LOG(msg) DebugLog(msg)
 #include <napi.h>
 
 #pragma comment(lib, "d3d11.lib")
@@ -362,8 +376,9 @@ bool CursorEngine::InitDX11(HWND hwnd, int width, int height) {
     scd.SampleDesc.Count = 1;
     scd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
     scd.BufferCount = 2;
-    scd.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
-    scd.AlphaMode = DXGI_ALPHA_MODE_PREMULTIPLIED;  // Per-pixel alpha
+    scd.SwapEffect = DXGI_SWAP_EFFECT_SEQUENTIAL;
+    scd.Scaling = DXGI_SCALING_STRETCH;
+    scd.AlphaMode = DXGI_ALPHA_MODE_PREMULTIPLIED;
 
     UINT createFlags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
     D3D_FEATURE_LEVEL fl;
@@ -375,7 +390,12 @@ bool CursorEngine::InitDX11(HWND hwnd, int width, int height) {
 
     HRESULT hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
         createFlags, fls, ARRAYSIZE(fls), D3D11_SDK_VERSION, &device, &fl, &context);
-    if (FAILED(hr)) return false;
+    if (FAILED(hr)) {
+        LOG("D3D11 HW failed, trying WARP (software)");
+        hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr,
+            createFlags, fls, ARRAYSIZE(fls), D3D11_SDK_VERSION, &device, &fl, &context);
+        if (FAILED(hr)) { LOG("D3D11 WARP also failed"); return false; }
+    }
 
     hr = device->QueryInterface(&dxgiDev);
     if (FAILED(hr)) return false;
@@ -506,7 +526,9 @@ void CursorEngine::ProcessCommands() {
     while (cmdQueue.Pop(cmd)) {
         switch (cmd.type) {
         case CursorCommand::LoadFrames: {
+            LOG(("LoadFrames: state=" + cmd.stateName + " count=" + std::to_string(cmd.frameDataUrls.size())).c_str());
             auto frames = LoadFramesForState(cmd.frameDataUrls);
+            LOG(("  decoded " + std::to_string(frames.size()) + " frames").c_str());
             if (cmd.stateName == "Default") {
                 FreeFrames(defaultFrames);
                 defaultFrames = std::move(frames);
@@ -610,10 +632,13 @@ void CursorEngine::RenderFrame(float mx, float my) {
 
     UINT stride = 16, offset = 0;
     context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
-    context->PSSetShaderResources(0, 1, &frame->srv);
-    context->PSSetSamplers(0, 1, &samplerState);
 
-    context->Draw(4, 0);
+    // Draw cursor sprite if available
+    if (frame->srv) {
+        context->PSSetShaderResources(0, 1, &frame->srv);
+        context->PSSetSamplers(0, 1, &samplerState);
+        context->Draw(4, 0);
+    }
 
     // Present with alpha
     swapChain->Present(1, 0);  // VSync
@@ -623,6 +648,10 @@ void CursorEngine::RenderFrame(float mx, float my) {
 //  Render thread
 // ============================================================
 void CursorEngine::RenderThreadFunc() {
+    LOG("RenderThreadFunc started");
+    // COM init (required by WIC for PNG decode)
+    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+
     // Register window class
     const wchar_t CLASS_NAME[] = L"TeeWeeCursorOverlay";
 
@@ -635,9 +664,9 @@ void CursorEngine::RenderThreadFunc() {
     int screenW = GetSystemMetrics(SM_CXSCREEN);
     int screenH = GetSystemMetrics(SM_CYSCREEN);
 
-    // Create layered transparent window
+    // Create transparent overlay window (no WS_EX_LAYERED — use DWM transparency)
     overlayHwnd = CreateWindowEx(
-        WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
+        WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_LAYERED,
         CLASS_NAME, L"TeeWeeCursorOverlay",
         WS_POPUP,
         0, 0, screenW, screenH,
@@ -649,30 +678,51 @@ void CursorEngine::RenderThreadFunc() {
         return;
     }
 
-    // Set layered window alpha
-    SetLayeredWindowAttributes(overlayHwnd, 0, 255, LWA_ALPHA);
+    // Enable per-pixel alpha via DWM (ACCENT_ENABLE_TRANSPARENT)
+    // Only needed on Win8+, silently ignored on older systems
+    { HMODULE hUser2 = GetModuleHandleW(L"user32.dll");
+    if (hUser2) {
+        using SWCAFunc = BOOL(WINAPI*)(HWND, void*, ULONG);
+        auto fnSWCA = (SWCAFunc)GetProcAddress(hUser2, "SetWindowCompositionAttribute");
+        if (fnSWCA) {
+            struct ACCENTPOLICY { int naState; int nFlags; int nColor; int nAnimationId; };
+            struct WINCOMPATTR { int nAttribute; void* pData; ULONG dataSize; };
+            ACCENTPOLICY policy = { 3, 0, 0, 0 }; // ACCENT_ENABLE_TRANSPARENT
+            WINCOMPATTR attr = { 19, &policy, sizeof(policy) }; // WCA_ACCENT_POLICY
+            fnSWCA(overlayHwnd, &attr, sizeof(attr));
+        }
+    } }
+
+    // Keep WS_EX_LAYERED but DON'T call SetLayeredWindowAttributes —
+    // DXGI alpha mode handles per-pixel transparency instead.
 
     // Initialize DX11
     if (!InitDX11(overlayHwnd, screenW, screenH)) {
+        LOG("InitDX11 failed");
         DestroyWindow(overlayHwnd);
         overlayHwnd = nullptr;
         running.store(false);
         return;
     }
+    LOG("DX11 init OK");
 
     if (!InitShaders()) {
+        LOG("InitShaders failed");
         running.store(false);
         return;
     }
+    LOG("Shaders OK");
 
     InitWIC();
     RegisterRawInput();
 
     // Show overlay
     ShowWindow(overlayHwnd, SW_SHOW);
+    LOG("Window shown");
 
-    // Hide system cursor when overlay is active
-    while (ShowCursor(FALSE) >= 0) {}
+    // Hide system cursor (with safety limit)
+    for (int i = 0; i < 100; i++) { if (ShowCursor(FALSE) < 0) break; }
+    LOG("Cursor hidden, entering render loop");
 
     // Message pump + render loop
     MSG msg = {};
@@ -734,7 +784,8 @@ void CursorEngine::RenderThreadFunc() {
     if (overlayHwnd) { DestroyWindow(overlayHwnd); overlayHwnd = nullptr; }
 
     // Show system cursor again
-    while (ShowCursor(TRUE) < 0) {}
+    for (int i = 0; i < 100; i++) { if (ShowCursor(TRUE) >= 0) break; }
+    LOG("Cursor restored");
 
     // Restore system cursor
     HMODULE hUser = GetModuleHandle(L"user32.dll");

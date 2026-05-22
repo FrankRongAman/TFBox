@@ -1,0 +1,11 @@
+build/
+bin/
+*.node
+*.obj
+*.ipdb
+*.iobj
+*.pdb
+*.exp
+*.lib
+*.tlog/
+*.recipe

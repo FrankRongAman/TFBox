@@ -18,7 +18,7 @@
       ],
       "cflags_cc!": ["-fno-exceptions"],
       "cflags_cc": ["-std:c++17"],
-      "defines": ["NAPI_VERSION=9"],
+      "defines": ["NAPI_VERSION=8"],
       "msvs_settings": {
         "VCCLCompilerTool": {
           "ExceptionHandling": 1,
