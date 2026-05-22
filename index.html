@@ -698,9 +698,9 @@
     <!-- 右下角悬浮：全屏演示应用控制按钮区 -->
     <div class="fixed bottom-6 right-6 z-40 hidden flex items-center gap-2" id="theaterModeFloatingBtn">
         <!-- 窗口指针叠加切换按钮 -->
-        <button onclick="toggleCursorOverlay()" id="toggleOverlayBtn" class="bg-slate-900 border border-slate-800 hover:border-indigo-500/50 text-indigo-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105" title="在当前窗口启用自定义指针替代系统鼠标">
+        <button onclick="toggleCursorOverlay()" id="toggleOverlayBtn" class="bg-slate-900 border border-slate-800 hover:border-indigo-500/50 text-indigo-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105" title="替换系统鼠标为自定义指针（全局）">
             <i class="fa-solid fa-arrow-pointer text-sm"></i>
-            <span id="toggleOverlayBtnText" class="tracking-wider text-xs">应用指针</span>
+            <span id="toggleOverlayBtnText" class="tracking-wider text-xs">测试指针</span>
         </button>
         <!-- 停止指针效果按钮 -->
         <button onclick="exitTheaterMode()" id="stopTheaterBtn" class="bg-slate-900 border border-slate-800 hover:bg-slate-800 text-red-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105 opacity-50 cursor-not-allowed" disabled title="指针环境未启动">
@@ -710,7 +710,7 @@
         <!-- 应用与全屏演示效果按钮 -->
         <button onclick="enterTheaterMode()" class="glow-btn bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105 animate-pulse" title="点击启动全屏演示沙盒">
             <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
-            <span class="tracking-wider text-xs">应用指针效果</span>
+            <span class="tracking-wider text-xs">应用指针</span>
         </button>
     </div>
 
@@ -2989,6 +2989,7 @@
         }
 
         async function toggleCursorOverlay() {
+            // 如果已有全局光标活跃，先恢复
             if (cursorOverlay.active) { stopCursorOverlay(); return; }
 
             const cfg = getActiveConfig();
@@ -3000,33 +3001,65 @@
 
             showToast('正在加载指针序列帧...');
 
-            // 从 DB 加载三态帧
-            const states = ['Default', 'LeftClick', 'RightClick'];
-            for (const state of states) {
-                const frames = await dbService.getFramesForConfigState(cfg.id, state);
-                cursorOverlay.stateData[state] = { images: [], activeIdx: 0, lastTime: 0 };
-                cursorOverlay.frameCounts[state] = frames.length;
-
-                for (const f of frames) {
-                    try {
-                        const img = new Image();
-                        await new Promise((resolve, reject) => {
-                            img.onload = resolve;
-                            img.onerror = reject;
-                            img.src = URL.createObjectURL(f.blob);
-                        });
-                        cursorOverlay.stateData[state].images.push(img);
-                    } catch { /* skip bad frames */ }
-                }
-            }
-
-            const hasAny = states.some(s => cursorOverlay.stateData[s].images.length > 0);
-            if (!hasAny) {
-                showToast('方案下无任何图片数据，请先导入 PNG 序列！', 'error');
+            // 从 DB 加载 Default 帧
+            const frames = await dbService.getFramesForConfigState(cfg.id, 'Default');
+            if (frames.length === 0) {
+                showToast('Default 状态无帧数据，请先导入 PNG 序列！', 'error');
                 return;
             }
 
-            // 准备 canvas
+            // 将 blob 转为 base64 dataUrl
+            const frameList = [];
+            for (let i = 0; i < frames.length; i++) {
+                const f = frames[i];
+                try {
+                    const buf = await f.blob.arrayBuffer();
+                    const bytes = new Uint8Array(buf);
+                    let binary = '';
+                    for (let j = 0; j < bytes.length; j++) binary += String.fromCharCode(bytes[j]);
+                    const b64 = btoa(binary);
+                    frameList.push({ name: `frame${i + 1}.png`, dataUrl: `data:image/png;base64,${b64}` });
+                } catch { /* skip bad frame */ }
+            }
+
+            if (frameList.length === 0) {
+                showToast('帧数据读取失败！', 'error');
+                return;
+            }
+
+            // 获取参数
+            const stateCfg = cfg.states?.Default || { fps: 24, hotspotX: 0, hotspotY: 0, scale: 1 };
+            const fps = stateCfg.fps || 24;
+            const hotX = stateCfg.hotspotX || 0;
+            const hotY = stateCfg.hotspotY || 0;
+            const scale = stateCfg.scale || 1;
+            const scaledHotX = Math.round(hotX * scale);
+            const scaledHotY = Math.round(hotY * scale);
+
+            // 尝试全局替换（native 引擎处理缩放）
+            if (window.electronAPI && window.electronAPI.applyGlobalCursor) {
+                try {
+                    await window.electronAPI.applyGlobalCursor({ frames: frameList, hotX: scaledHotX, hotY: scaledHotY, fps, scale });
+                    cursorOverlay.active = true;
+
+                    const btn = document.getElementById('toggleOverlayBtn');
+                    const txt = document.getElementById('toggleOverlayBtnText');
+                    if (btn) { btn.className = 'bg-red-950/40 border border-red-800/40 text-red-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105'; btn.title = '恢复系统鼠标'; }
+                    if (txt) txt.innerText = '禁用指针';
+
+                    showToast('全局指针已启用（系统级），Shift+F5 恢复', 'success');
+                } catch (err) {
+                    showToast('全局指针应用失败: ' + err.message, 'error');
+                }
+            } else {
+                // 无 electronAPI 时回退到 Canvas 叠加层
+                showToast('无系统级 API，回退到窗口内叠加层', 'error');
+                await fallbackCanvasOverlay(cfg, frames);
+            }
+        }
+
+        // Canvas 叠加层回退（无 electronAPI 时使用）
+        async function fallbackCanvasOverlay(cfg, defaultFrames) {
             cursorOverlay.canvas = document.getElementById('cursor-overlay-canvas');
             cursorOverlay.ctx = cursorOverlay.canvas.getContext('2d');
             cursorOverlay.canvas.width = window.innerWidth * window.devicePixelRatio;
@@ -3037,41 +3070,24 @@
             cursorOverlay.currentState = 'Default';
             document.body.classList.add('cursor-hidden');
 
-            // 更新按钮
+            // 只加载 Default 帧到 stateData
+            cursorOverlay.stateData.Default = { images: [], activeIdx: 0, lastTime: 0 };
+            for (const f of defaultFrames) {
+                try {
+                    const img = new Image();
+                    await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = URL.createObjectURL(f.blob); });
+                    cursorOverlay.stateData.Default.images.push(img);
+                } catch {}
+            }
+
+            cursorOverlay._boundMove = (e) => { cursorOverlay.mouseX = e.clientX; cursorOverlay.mouseY = e.clientY; };
+            document.addEventListener('mousemove', cursorOverlay._boundMove);
+
             const btn = document.getElementById('toggleOverlayBtn');
             const txt = document.getElementById('toggleOverlayBtnText');
-            if (btn) { btn.className = 'bg-red-950/40 border border-red-800/40 text-red-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105'; btn.title = '禁用自定义指针，恢复系统鼠标'; }
+            if (btn) btn.className = 'bg-red-950/40 border border-red-800/40 text-red-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105';
             if (txt) txt.innerText = '禁用指针';
 
-            // 绑定事件
-            cursorOverlay._boundMove = (e) => { cursorOverlay.mouseX = e.clientX; cursorOverlay.mouseY = e.clientY; };
-            cursorOverlay._boundDown = (e) => {
-                if (e.button === 0 && cursorOverlay.stateData.LeftClick.images.length > 0) {
-                    cursorOverlay.currentState = 'LeftClick';
-                    cursorOverlay.stateData.LeftClick.activeIdx = 0;
-                    cursorOverlay.stateData.LeftClick.lastTime = 0;
-                } else if (e.button === 2 && cursorOverlay.stateData.RightClick.images.length > 0) {
-                    cursorOverlay.currentState = 'RightClick';
-                    cursorOverlay.stateData.RightClick.activeIdx = 0;
-                    cursorOverlay.stateData.RightClick.lastTime = 0;
-                }
-            };
-            cursorOverlay._boundUp = () => {
-                // LeftClick/RightClick 通过 once 模式播完后自动归位
-            };
-            cursorOverlay._boundResize = () => {
-                if (cursorOverlay.canvas) {
-                    cursorOverlay.canvas.width = window.innerWidth * window.devicePixelRatio;
-                    cursorOverlay.canvas.height = window.innerHeight * window.devicePixelRatio;
-                }
-            };
-
-            document.addEventListener('mousemove', cursorOverlay._boundMove);
-            document.addEventListener('mousedown', cursorOverlay._boundDown);
-            document.addEventListener('mouseup', cursorOverlay._boundUp);
-            window.addEventListener('resize', cursorOverlay._boundResize);
-
-            showToast('自定义指针已启用，Shift+F5 可恢复系统指针', 'success');
             overlayDrawLoop();
         }
 
@@ -3079,30 +3095,35 @@
             if (!cursorOverlay.active) return;
             cursorOverlay.active = false;
 
+            // 全局恢复（优先 IPC，回退 Canvas 解绑）
+            if (window.electronAPI && window.electronAPI.restoreGlobalCursor) {
+                window.electronAPI.restoreGlobalCursor().catch(() => {});
+            }
+
             if (cursorOverlay.loopId) cancelAnimationFrame(cursorOverlay.loopId);
             cursorOverlay.loopId = null;
 
             document.body.classList.remove('cursor-hidden');
             if (cursorOverlay.canvas) cursorOverlay.canvas.style.display = 'none';
 
-            // 解绑事件
+            // 解绑 Canvas 事件
             document.removeEventListener('mousemove', cursorOverlay._boundMove);
             document.removeEventListener('mousedown', cursorOverlay._boundDown);
             document.removeEventListener('mouseup', cursorOverlay._boundUp);
             window.removeEventListener('resize', cursorOverlay._boundResize);
 
             // 释放图片
-            ['Default', 'LeftClick', 'RightClick'].forEach(s => {
-                cursorOverlay.stateData[s].images.forEach(img => URL.revokeObjectURL(img.src));
-                cursorOverlay.stateData[s].images = [];
-                cursorOverlay.stateData[s].activeIdx = 0;
+            Object.values(cursorOverlay.stateData).forEach(sd => {
+                sd.images.forEach(img => { try { URL.revokeObjectURL(img.src); } catch {} });
+                sd.images = [];
+                sd.activeIdx = 0;
             });
 
             // 恢复按钮
             const btn = document.getElementById('toggleOverlayBtn');
             const txt = document.getElementById('toggleOverlayBtnText');
-            if (btn) { btn.className = 'bg-slate-900 border border-slate-800 hover:border-indigo-500/50 text-indigo-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105'; btn.title = '在当前窗口启用自定义指针替代系统鼠标'; }
-            if (txt) txt.innerText = '应用指针';
+            if (btn) { btn.className = 'bg-slate-900 border border-slate-800 hover:border-indigo-500/50 text-indigo-400 font-bold py-3 px-5 rounded-xl flex items-center space-x-2 shadow-xl transition-all hover:scale-105'; btn.title = '替换系统鼠标为自定义指针（全局）'; }
+            if (txt) txt.innerText = '测试指针';
         }
 
         function overlayDrawLoop() {

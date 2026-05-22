@@ -31,5 +31,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // 金手指：从 ClickPack 目录读取 PNG 序列帧
   readClickPackFrames: (dirPath) => ipcRenderer.invoke('read-clickpack-frames', dirPath),
   // 金手指：从 ClickPack 目录读取 config.json
-  readClickPackConfig: (dirPath) => ipcRenderer.invoke('read-clickpack-config', dirPath)
+  readClickPackConfig: (dirPath) => ipcRenderer.invoke('read-clickpack-config', dirPath),
+  // 金手指：全局系统光标替换
+  applyGlobalCursor: (opts) => ipcRenderer.invoke('apply-global-cursor', opts),
+  restoreGlobalCursor: () => ipcRenderer.invoke('restore-global-cursor')
 })

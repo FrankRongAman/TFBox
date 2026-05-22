@@ -15,8 +15,12 @@
     "productName": "TeeWee Factory",
     "electronDist": "./node_modules/electron/dist",
     "win": {
-      "target": ["nsis", "portable"],
-      "signAndEditExecutable": false
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "signAndEditExecutable": false,
+      "artifactName": "${productName}_v${version}_b${env.BUILD_NUMBER}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -36,7 +40,8 @@
   },
   "dependencies": {
     "electron-updater": "^6.8.3",
-    "fluent-ffmpeg": "^2.1.2"
+    "fluent-ffmpeg": "^2.1.2",
+    "native-cursor": "file:native-cursor"
   },
   "devDependencies": {
     "electron": "^28.0.0",

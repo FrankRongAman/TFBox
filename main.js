@@ -380,3 +380,55 @@ ipcMain.handle('read-clickpack-config', async (event, dirPath) => {
     return null;
   }
 });
+
+// ==============================================
+//  金手指：Native C++ DirectX Overlay 引擎
+// ==============================================
+let cursorNative = null;
+
+function getCursorNative() {
+  if (!cursorNative) {
+    try {
+      cursorNative = require('native-cursor');
+    } catch (e) {
+      console.error('Failed to load cursor_native:', e.message);
+      return null;
+    }
+  }
+  return cursorNative;
+}
+
+ipcMain.handle('apply-global-cursor', async (event, { frames, hotX, hotY, fps, scale }) => {
+  const mod = getCursorNative();
+  if (!mod) throw new Error('Native cursor module not available');
+
+  // 先停止旧引擎
+  mod.stop();
+
+  // 启动 DX11 Overlay
+  const ok = mod.start(fps || 60);
+  if (!ok) throw new Error('Failed to start overlay engine');
+
+  // 加载 Default 帧
+  const dataUrls = frames.map(f => f.dataUrl);
+  mod.loadFrames(dataUrls, 'Default');
+
+  // 设置热点 + 缩放
+  mod.setHotspot(hotX, hotY);
+  if (scale && scale !== 1) mod.setScale(scale);
+
+  return { success: true };
+});
+
+ipcMain.handle('restore-global-cursor', async () => {
+  const mod = getCursorNative();
+  if (mod) mod.stop();
+  return { success: true };
+});
+
+// 退出时恢复
+app.on('before-quit', () => {
+  if (cursorNative) {
+    try { cursorNative.stop(); } catch {}
+  }
+});
