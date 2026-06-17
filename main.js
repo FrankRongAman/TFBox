@@ -14,6 +14,29 @@ ffmpeg.setFfmpegPath(ffmpegPath)
 let mainWindow
 let currentFFmpeg = null
 let isQuitting = false
+let cleanupDone = false
+const appIconPath = path.join(__dirname, 'resource', 'TFBOX.png')
+
+function cleanupBeforeQuit() {
+  if (cleanupDone) return
+  cleanupDone = true
+  isQuitting = true
+
+  if (currentFFmpeg) {
+    try { currentFFmpeg.kill('SIGKILL') } catch {}
+    currentFFmpeg = null
+  }
+
+  try { globalShortcut.unregisterAll() } catch {}
+
+  try {
+    if (cursorNative && typeof cursorNative.stop === 'function') {
+      cursorNative.stop()
+    }
+  } catch (e) {
+    console.error('Failed to stop cursor overlay:', e.message)
+  }
+}
 
 // 安全发送 IPC 消息，防止窗口销毁后报错
 function safeSend(channel, data) {
@@ -54,6 +77,7 @@ function createWindow() {
     height: 900,
     minWidth: 1000,
     minHeight: 700,
+    icon: appIconPath,
     title: "TeeWee Factory —— 视频工作站",
     frame: false,
     autoHideMenuBar: true,
@@ -70,13 +94,11 @@ function createWindow() {
 
   // 关闭窗口时终止 FFmpeg 进程
   mainWindow.on('close', (e) => {
-    e.preventDefault()
-    isQuitting = true
-    if (currentFFmpeg) {
-      try { currentFFmpeg.kill() } catch {}
-      currentFFmpeg = null
+    if (!cleanupDone) {
+      e.preventDefault()
+      cleanupBeforeQuit()
+      mainWindow.destroy()
     }
-    mainWindow.destroy()
   })
 }
 
@@ -101,7 +123,7 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 app.on('will-quit', () => {
-  globalShortcut.unregisterAll();
+  cleanupBeforeQuit()
 })
 
 // ==============================================
@@ -394,7 +416,7 @@ function getCursorNative() {
   return cursorNative;
 }
 
-ipcMain.handle('apply-global-cursor', async (event, { frames, hotX, hotY, fps, scale }) => {
+ipcMain.handle('apply-global-cursor', async (event, { frames, states, hotX, hotY, fps, scale }) => {
   const mod = getCursorNative();
   if (!mod) throw new Error('Native cursor module not available');
 
@@ -405,9 +427,16 @@ ipcMain.handle('apply-global-cursor', async (event, { frames, hotX, hotY, fps, s
   const ok = mod.start(fps || 60);
   if (!ok) throw new Error('Failed to start overlay engine');
 
-  // 加载 Default 帧
-  const dataUrls = frames.map(f => f.dataUrl);
-  mod.loadFrames(dataUrls, 'Default');
+  const stateFrames = states || { Default: frames || [] };
+  const defaultFrames = stateFrames.Default || [];
+  if (!defaultFrames.length) throw new Error('Default cursor frames are required');
+
+  for (const [stateName, frameList] of Object.entries(stateFrames)) {
+    const dataUrls = (frameList || []).map(f => f.dataUrl).filter(Boolean);
+    if (dataUrls.length > 0) {
+      mod.loadFrames(dataUrls, stateName);
+    }
+  }
 
   // 设置热点 + 缩放
   mod.setHotspot(hotX, hotY);
@@ -422,9 +451,6 @@ ipcMain.handle('restore-global-cursor', async () => {
   return { success: true };
 });
 
-// 退出时恢复
 app.on('before-quit', () => {
-  if (cursorNative) {
-    try { cursorNative.stop(); } catch {}
-  }
+  cleanupBeforeQuit()
 });

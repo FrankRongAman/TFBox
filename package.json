@@ -15,16 +15,21 @@
     "productName": "TeeWee Factory",
     "electronDist": "./node_modules/electron/dist",
     "win": {
+      "icon": "resource/TFBOX.ico",
       "target": [
         "nsis",
         "portable"
       ],
       "signAndEditExecutable": false,
-      "artifactName": "${productName}_v${version}_b${env.BUILD_NUMBER}.${ext}"
+      "artifactName": "${productName}_v${version}.${ext}"
     },
     "nsis": {
+      "artifactName": "${productName}_v${version}_setup.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
+    },
+    "portable": {
+      "artifactName": "${productName}_v${version}_portable.${ext}"
     },
     "extraResources": [
       {

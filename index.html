@@ -3216,6 +3216,28 @@
             return cfg.states[cursorOverlay.currentState];
         }
 
+        async function blobToCursorFrame(blob, name) {
+            const buf = await blob.arrayBuffer();
+            const bytes = new Uint8Array(buf);
+            let binary = '';
+            const chunkSize = 0x8000;
+            for (let i = 0; i < bytes.length; i += chunkSize) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+            }
+            return { name, dataUrl: `data:image/png;base64,${btoa(binary)}` };
+        }
+
+        async function loadCursorStateFrames(configId, stateName) {
+            const frames = await dbService.getFramesForConfigState(configId, stateName);
+            const frameList = [];
+            for (let i = 0; i < frames.length; i++) {
+                try {
+                    frameList.push(await blobToCursorFrame(frames[i].blob, `frame${i + 1}.png`));
+                } catch { /* skip bad frame */ }
+            }
+            return frameList;
+        }
+
         async function toggleCursorOverlay() {
             // 如果已有全局光标活跃，先恢复
             if (cursorOverlay.active) { stopCursorOverlay(); return; }
@@ -3229,28 +3251,18 @@
 
             showToast('正在加载指针序列帧...');
 
-            // 从 DB 加载 Default 帧
-            const frames = await dbService.getFramesForConfigState(cfg.id, 'Default');
-            if (frames.length === 0) {
+            const stateFrameLists = {
+                Default: await loadCursorStateFrames(cfg.id, 'Default'),
+                LeftClick: await loadCursorStateFrames(cfg.id, 'LeftClick'),
+                RightClick: await loadCursorStateFrames(cfg.id, 'RightClick')
+            };
+
+            if (stateFrameLists.Default.length === 0) {
                 showToast('Default 状态无帧数据，请先导入 PNG 序列！', 'error');
                 return;
             }
 
-            // 将 blob 转为 base64 dataUrl
-            const frameList = [];
-            for (let i = 0; i < frames.length; i++) {
-                const f = frames[i];
-                try {
-                    const buf = await f.blob.arrayBuffer();
-                    const bytes = new Uint8Array(buf);
-                    let binary = '';
-                    for (let j = 0; j < bytes.length; j++) binary += String.fromCharCode(bytes[j]);
-                    const b64 = btoa(binary);
-                    frameList.push({ name: `frame${i + 1}.png`, dataUrl: `data:image/png;base64,${b64}` });
-                } catch { /* skip bad frame */ }
-            }
-
-            if (frameList.length === 0) {
+            if (stateFrameLists.Default.length === 0) {
                 showToast('帧数据读取失败！', 'error');
                 return;
             }
@@ -3267,8 +3279,19 @@
             // 尝试全局替换（native 引擎处理缩放）
             if (window.electronAPI && window.electronAPI.applyGlobalCursor) {
                 try {
-                    await window.electronAPI.applyGlobalCursor({ frames: frameList, hotX: scaledHotX, hotY: scaledHotY, fps, scale });
+                    await window.electronAPI.applyGlobalCursor({
+                        states: stateFrameLists,
+                        hotX: scaledHotX,
+                        hotY: scaledHotY,
+                        fps,
+                        scale
+                    });
                     cursorOverlay.active = true;
+                    cursorOverlay.frameCounts = {
+                        Default: stateFrameLists.Default.length,
+                        LeftClick: stateFrameLists.LeftClick.length,
+                        RightClick: stateFrameLists.RightClick.length
+                    };
 
                     const btn = document.getElementById('applyCursorBtn');
                     const txt = document.getElementById('applyCursorBtnText');
@@ -3282,7 +3305,8 @@
             } else {
                 // 无系统级 API，回退到 Canvas 叠加层
                 showToast('无系统级 API，回退到窗口内叠加层', 'error');
-                await fallbackCanvasOverlay(cfg, frames);
+                const defaultFrames = await dbService.getFramesForConfigState(cfg.id, 'Default');
+                await fallbackCanvasOverlay(cfg, defaultFrames);
             }
         }
 

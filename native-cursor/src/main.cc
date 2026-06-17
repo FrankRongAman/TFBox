@@ -98,6 +98,7 @@ public:
     void SetState(const std::string& stateName);
     void SetHotspot(int x, int y);
     void SetScale(float scale);
+    void HandleMouseMessage(WPARAM msg);
 
     Napi::Object GetStatus(Napi::Env env);
 
@@ -138,6 +139,7 @@ private:
     ID3D11SamplerState* samplerState = nullptr;
     ID3D11BlendState* blendState = nullptr;
     HWND overlayHwnd = nullptr;
+    HHOOK mouseHook = nullptr;
 
     bool InitDX11(HWND hwnd, int width, int height);
     bool InitShaders();
@@ -150,10 +152,14 @@ private:
     void RenderThreadFunc();
     void RenderFrame(float mx, float my);
     void ProcessCommands();
+    void SwitchStateNow(const std::string& stateName);
+    void InstallMouseHook();
+    void UninstallMouseHook();
 
     // RawInput
     void RegisterRawInput();
     static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+    static LRESULT CALLBACK LowLevelMouseProc(int nCode, WPARAM wParam, LPARAM lParam);
 };
 
 class CursorEngine;
@@ -365,6 +371,42 @@ void CursorEngine::RegisterRawInput() {
     RegisterRawInputDevices(&rid, 1, sizeof(rid));
 }
 
+void CursorEngine::InstallMouseHook() {
+    if (mouseHook) return;
+    mouseHook = SetWindowsHookExW(WH_MOUSE_LL, LowLevelMouseProc, GetModuleHandle(nullptr), 0);
+    if (!mouseHook) LOG("SetWindowsHookExW(WH_MOUSE_LL) failed");
+}
+
+void CursorEngine::UninstallMouseHook() {
+    if (!mouseHook) return;
+    UnhookWindowsHookEx(mouseHook);
+    mouseHook = nullptr;
+}
+
+void CursorEngine::HandleMouseMessage(WPARAM msg) {
+    CursorCommand cmd;
+    cmd.type = CursorCommand::SetState;
+
+    if (msg == WM_LBUTTONDOWN) {
+        cmd.stateName = "LeftClick";
+    } else if (msg == WM_RBUTTONDOWN) {
+        cmd.stateName = "RightClick";
+    } else if (msg == WM_RBUTTONUP) {
+        cmd.stateName = "Default";
+    } else {
+        return;
+    }
+
+    cmdQueue.Push(cmd);
+}
+
+LRESULT CALLBACK CursorEngine::LowLevelMouseProc(int nCode, WPARAM wParam, LPARAM lParam) {
+    if (nCode >= 0 && g_overlayEngine) {
+        g_overlayEngine->HandleMouseMessage(wParam);
+    }
+    return CallNextHookEx(nullptr, nCode, wParam, lParam);
+}
+
 // ============================================================
 //  Init DX11
 // ============================================================
@@ -551,13 +593,7 @@ void CursorEngine::ProcessCommands() {
             break;
         }
         case CursorCommand::SetState: {
-            currentState = cmd.stateName;
-            if (cmd.stateName == "Default") activeFrames = &defaultFrames;
-            else if (cmd.stateName == "LeftClick") activeFrames = &leftClickFrames;
-            else activeFrames = &rightClickFrames;
-            currentFrameIdx = 0;
-            lastFrameTime = 0.0;
-            totalFrames = activeFrames ? (int)activeFrames->size() : 0;
+            SwitchStateNow(cmd.stateName);
             break;
         }
         case CursorCommand::SetHotspot:
@@ -575,6 +611,25 @@ void CursorEngine::ProcessCommands() {
             break;
         }
     }
+}
+
+void CursorEngine::SwitchStateNow(const std::string& stateName) {
+    std::vector<SpriteFrame*>* targetFrames = &defaultFrames;
+    std::string resolvedState = stateName;
+
+    if (stateName == "LeftClick") targetFrames = &leftClickFrames;
+    else if (stateName == "RightClick") targetFrames = &rightClickFrames;
+
+    if (!targetFrames || targetFrames->empty()) {
+        targetFrames = &defaultFrames;
+        resolvedState = "Default";
+    }
+
+    currentState = resolvedState;
+    activeFrames = targetFrames;
+    currentFrameIdx = 0;
+    lastFrameTime = 0.0;
+    totalFrames = activeFrames ? (int)activeFrames->size() : 0;
 }
 
 // ============================================================
@@ -640,8 +695,8 @@ void CursorEngine::RenderFrame(float mx, float my) {
         context->Draw(4, 0);
     }
 
-    // Present with alpha
-    swapChain->Present(1, 0);  // VSync
+    // Present immediately so cursor movement is not capped by animation FPS.
+    swapChain->Present(0, 0);
 }
 
 // ============================================================
@@ -715,6 +770,7 @@ void CursorEngine::RenderThreadFunc() {
 
     InitWIC();
     RegisterRawInput();
+    InstallMouseHook();
 
     // Show overlay
     ShowWindow(overlayHwnd, SW_SHOW);
@@ -726,11 +782,13 @@ void CursorEngine::RenderThreadFunc() {
 
     // Message pump + render loop
     MSG msg = {};
-    LARGE_INTEGER freq, lastTime;
+    LARGE_INTEGER freq, lastTime, lastAnimTime;
     QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&lastTime);
+    lastAnimTime = lastTime;
 
     double frameInterval = 1.0 / currentFps;
+    constexpr double renderInterval = 1.0 / 144.0;
 
     while (running.load()) {
         // Process Windows messages
@@ -751,25 +809,34 @@ void CursorEngine::RenderThreadFunc() {
         LARGE_INTEGER now;
         QueryPerformanceCounter(&now);
         double elapsed = (double)(now.QuadPart - lastTime.QuadPart) / freq.QuadPart;
+        double animElapsed = (double)(now.QuadPart - lastAnimTime.QuadPart) / freq.QuadPart;
 
-        if (elapsed >= frameInterval) {
+        if (elapsed >= renderInterval) {
             lastTime = now;
 
-            // Advance frame
-            float mx = mouseX.load();
-            float my = mouseY.load();
+            POINT pt;
+            if (GetCursorPos(&pt)) {
+                mouseX.store((float)pt.x);
+                mouseY.store((float)pt.y);
+            }
 
             if (activeFrames && !activeFrames->empty()) {
                 int total = (int)activeFrames->size();
-                if (total > 1) {
-                    currentFrameIdx = (currentFrameIdx + 1) % total;
+                if (total > 1 && animElapsed >= frameInterval) {
+                    lastAnimTime = now;
+                    if (currentState == "RightClick" && currentFrameIdx >= total - 1) {
+                        currentFrameIdx = total - 1;
+                    } else if (currentState == "LeftClick" && currentFrameIdx >= total - 1) {
+                        SwitchStateNow("Default");
+                    } else {
+                        currentFrameIdx = (currentFrameIdx + 1) % total;
+                    }
                 }
-                // Render
-                RenderFrame(mx, my);
+                RenderFrame(mouseX.load(), mouseY.load());
             }
         } else {
             // Sleep small amount to avoid 100% CPU
-            DWORD sleepMs = (DWORD)((frameInterval - elapsed) * 1000.0 * 0.9);
+            DWORD sleepMs = (DWORD)((renderInterval - elapsed) * 1000.0 * 0.9);
             if (sleepMs > 0 && sleepMs < 16) {
                 Sleep(sleepMs);
             }
@@ -777,6 +844,7 @@ void CursorEngine::RenderThreadFunc() {
     }
 
     // Cleanup
+    UninstallMouseHook();
     if (rtv) { rtv->Release(); rtv = nullptr; }
     if (swapChain) { swapChain->Release(); swapChain = nullptr; }
     if (context) { context->Release(); context = nullptr; }
@@ -809,8 +877,12 @@ bool CursorEngine::Initialize(int fps) {
 }
 
 void CursorEngine::Stop() {
-    if (!running.load()) return;
+    if (!running.load() && !renderThread.joinable()) return;
+    running.store(false);
     cmdQueue.Push({ CursorCommand::Stop });
+    if (overlayHwnd) {
+        PostMessage(overlayHwnd, WM_CLOSE, 0, 0);
+    }
     if (renderThread.joinable()) renderThread.join();
     FreeFrames(defaultFrames);
     FreeFrames(leftClickFrames);
