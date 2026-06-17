@@ -94,6 +94,7 @@ public:
 
     bool Initialize(int fps = 60);
     void Stop();
+    void ShutdownFast();
     void LoadFrames(const std::vector<std::string>& dataUrls, const std::string& stateName);
     void SetState(const std::string& stateName);
     void SetHotspot(int x, int y);
@@ -695,8 +696,8 @@ void CursorEngine::RenderFrame(float mx, float my) {
         context->Draw(4, 0);
     }
 
-    // Present immediately so cursor movement is not capped by animation FPS.
-    swapChain->Present(0, 0);
+    // Keep VSync enabled. Some GPU drivers are sensitive to unsynchronized overlay presents.
+    swapChain->Present(1, 0);
 }
 
 // ============================================================
@@ -788,7 +789,7 @@ void CursorEngine::RenderThreadFunc() {
     lastAnimTime = lastTime;
 
     double frameInterval = 1.0 / currentFps;
-    constexpr double renderInterval = 1.0 / 144.0;
+    constexpr double renderInterval = 1.0 / 120.0;
 
     while (running.load()) {
         // Process Windows messages
@@ -890,6 +891,18 @@ void CursorEngine::Stop() {
     activeFrames = nullptr;
 }
 
+void CursorEngine::ShutdownFast() {
+    running.store(false);
+    for (int i = 0; i < 100; i++) { if (ShowCursor(TRUE) >= 0) break; }
+    HMODULE hUser = GetModuleHandle(L"user32.dll");
+    if (hUser) {
+        fnSystemParametersInfo = (SystemParametersInfoFunc)GetProcAddress(hUser, "SystemParametersInfoW");
+        if (fnSystemParametersInfo) {
+            fnSystemParametersInfo(0x0057, 0, nullptr, 0);
+        }
+    }
+}
+
 void CursorEngine::LoadFrames(const std::vector<std::string>& dataUrls, const std::string& stateName) {
     cmdQueue.Push({ CursorCommand::LoadFrames, dataUrls, stateName });
 }
@@ -946,6 +959,11 @@ napi_value StartEngine(napi_env env, napi_callback_info info) {
 
 napi_value StopEngine(napi_env env, napi_callback_info info) {
     if (g_overlayEngine) { g_overlayEngine->Stop(); delete g_overlayEngine; g_overlayEngine = nullptr; }
+    napi_value r; napi_get_undefined(env, &r); return r;
+}
+
+napi_value ShutdownFast(napi_env env, napi_callback_info info) {
+    if (g_overlayEngine) { g_overlayEngine->ShutdownFast(); }
     napi_value r; napi_get_undefined(env, &r); return r;
 }
 
@@ -1023,6 +1041,7 @@ struct FuncEntry { const char* name; napi_callback func; };
 static FuncEntry g_funcs[] = {
     {"start", StartEngine},
     {"stop", StopEngine},
+    {"shutdownFast", ShutdownFast},
     {"loadFrames", LoadFrames},
     {"setState", SetState},
     {"setHotspot", SetHotspot},

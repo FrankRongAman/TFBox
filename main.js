@@ -30,12 +30,16 @@ function cleanupBeforeQuit() {
   try { globalShortcut.unregisterAll() } catch {}
 
   try {
-    if (cursorNative && typeof cursorNative.stop === 'function') {
-      cursorNative.stop()
+    if (cursorNative && typeof cursorNative.shutdownFast === 'function') {
+      cursorNative.shutdownFast()
     }
   } catch (e) {
-    console.error('Failed to stop cursor overlay:', e.message)
+    console.error('Failed to fast-shutdown cursor overlay:', e.message)
   }
+
+  // Do not call cursorNative.stop() during app shutdown.
+  // Some GPU drivers can bugcheck while DX resources are released from Electron's quit path.
+  // The process exit will reclaim GPU resources; explicit "restore cursor" still calls stop().
 }
 
 // 安全发送 IPC 消息，防止窗口销毁后报错
