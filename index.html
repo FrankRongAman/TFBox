@@ -3496,6 +3496,38 @@
             });
         }
 
+        function prepareForAppShutdown() {
+            try {
+                document.querySelectorAll('video').forEach(video => {
+                    try {
+                        video.pause();
+                        video.removeAttribute('src');
+                        video.load();
+                    } catch {}
+                });
+                if (typeof exportPreviewVideoEl !== 'undefined') {
+                    exportPreviewVideoEl.pause();
+                    exportPreviewVideoEl.removeAttribute('src');
+                    exportPreviewVideoEl.load();
+                }
+                if (typeof previewVideoEl !== 'undefined') {
+                    previewVideoEl.pause();
+                    previewVideoEl.removeAttribute('src');
+                    previewVideoEl.load();
+                }
+                if (typeof player !== 'undefined' && player && typeof player.stop === 'function') {
+                    player.stop();
+                }
+                if (typeof stopCursorOverlay === 'function') {
+                    stopCursorOverlay();
+                }
+            } catch {}
+        }
+
+        if (window.electronAPI && window.electronAPI.onAppShutdown) {
+            window.electronAPI.onAppShutdown(prepareForAppShutdown);
+        }
+
         function showToast(text, type = 'success') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');

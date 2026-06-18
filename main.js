@@ -101,8 +101,11 @@ function createWindow() {
   mainWindow.on('close', (e) => {
     if (!cleanupDone) {
       e.preventDefault()
+      safeSend('app-shutdown')
       cleanupBeforeQuit()
-      mainWindow.destroy()
+      setTimeout(() => {
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.destroy()
+      }, 800)
     }
   })
 }
