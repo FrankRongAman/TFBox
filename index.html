@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TeeWee Factory BOX——视频工作站</title>
+    <title>TFBox</title>
     <!-- Tailwind CSS（先试 CDN，失败用本地） -->
     <script defer src="https://cdn.tailwindcss.com" onerror="this.onerror=null;this.remove();var s=document.createElement('script');s.src='lib/tailwind.min.js';document.head.appendChild(s)"></script>
     <!-- 字体图标 + JSZip 本地加载 -->
@@ -155,7 +155,9 @@
     <div style="position: fixed; top: 0; left: 0; right: 0; height: 44px; z-index: 9999; background: #070a13; border-bottom: 1px solid rgba(255, 255, 255, 0.03); display: flex; align-items: center; justify-content: space-between; padding: 0 12px;">
         <!-- 左侧：拖拽区域 + 导出路径 -->
         <div style="-webkit-app-region: drag; flex: 1; display: flex; align-items: center; height: 100%; min-width: 0;">
-            <div style="-webkit-app-region: no-drag; display: flex; align-items: center; gap: 6px; flex: 1; max-width: 480px;">
+            <div style="-webkit-app-region: no-drag; display: flex; align-items: center; gap: 10px; flex: 1; max-width: 560px;">
+                <span class="text-[13px] text-slate-100 font-black tracking-wide whitespace-nowrap">TFBox</span>
+                <span class="w-px h-4 bg-slate-800"></span>
                 <span class="text-[10px] text-slate-500 font-bold whitespace-nowrap">📁 导出</span>
                 <input id="outputPathInput" type="text" class="flex-1 px-2 py-1 text-[11px] bg-slate-950 border border-slate-800 rounded text-slate-300 focus:outline-none focus:border-blue-500 min-w-0" placeholder="选择导出路径...">
                 <button id="selectFolderBtn" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[10px] font-bold transition whitespace-nowrap">选择</button>

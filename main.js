@@ -82,7 +82,7 @@ function createWindow() {
     minWidth: 1000,
     minHeight: 700,
     icon: appIconPath,
-    title: "TeeWee Factory BOX —— 视频工作站",
+    title: "TFBox",
     frame: false,
     autoHideMenuBar: true,
     webPreferences: {
