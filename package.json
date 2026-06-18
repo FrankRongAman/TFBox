@@ -18,6 +18,7 @@
     "win": {
       "icon": "resource/TFBOX.ico",
       "target": [
+        "nsis",
         "portable"
       ],
       "signAndEditExecutable": false,
