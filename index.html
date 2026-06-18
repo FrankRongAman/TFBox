@@ -3,13 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TeeWee Factory——视频工作站</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome 图标库 -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- JSZip 用于打包导出文件夹 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <title>TeeWee Factory BOX——视频工作站</title>
+    <!-- Tailwind CSS（先试 CDN，失败用本地） -->
+    <script defer src="https://cdn.tailwindcss.com" onerror="this.onerror=null;this.remove();var s=document.createElement('script');s.src='lib/tailwind.min.js';document.head.appendChild(s)"></script>
+    <!-- 字体图标 + JSZip 本地加载 -->
+    <link rel="stylesheet" href="lib/fontawesome.min.css">
+    <script src="lib/jszip.min.js"></script>
     <script>
     tailwind.config = {
         darkMode: 'class',
@@ -164,7 +163,16 @@
         </div>
         <!-- 右侧：更新状态 + 窗口按钮 -->
         <div style="-webkit-app-region: no-drag; display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-            <span id="updateStatusIndicator" class="hidden text-[10px] text-blue-400 font-bold flex items-center px-2 py-1 rounded-lg bg-blue-950/40 border border-blue-800/40 whitespace-nowrap"></span>
+            <div id="updateStatusBar" class="hidden min-w-[160px] px-2 py-1 rounded-lg bg-blue-950/40 border border-blue-800/40">
+                <div id="updateStatusIndicator" class="text-[10px] text-blue-400 font-bold whitespace-nowrap">检查更新...</div>
+                <div class="mt-1 h-1 bg-slate-950/80 rounded-full overflow-hidden">
+                    <div id="updateStatusFill" class="h-full w-0 bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-300"></div>
+                </div>
+            </div>
+            <button id="updateCheckBtn" class="px-2.5 py-1 bg-slate-900 border border-slate-800 hover:border-blue-500/50 hover:bg-blue-950/30 text-slate-300 hover:text-blue-200 rounded-lg text-[10px] font-bold transition whitespace-nowrap flex items-center gap-1" title="检查软件更新">
+                <i class="fa-solid fa-rotate text-[9px]"></i>
+                <span>更新</span>
+            </button>
             <button id="minBtn" class="w-7 h-7 rounded-full border-none bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition flex items-center justify-center text-[10px]">—</button>
             <button id="closeBtn" class="w-7 h-7 rounded-full border-none bg-red-950/40 text-red-400 hover:bg-red-600 hover:text-white transition flex items-center justify-center text-xs">×</button>
         </div>
@@ -326,8 +334,8 @@
                                 </span>
                                 
                                 <div class="flex rounded-lg bg-slate-950 p-1 border border-slate-800 text-xs font-semibold w-full">
-                                    <button id="renameModeNone" class="flex-1 py-1 rounded transition bg-blue-600 text-white font-bold">不打开</button>
-                                    <button id="renameModeAuto" class="flex-1 py-1 rounded transition text-slate-400 hover:text-white">自动命名</button>
+                                    <button id="renameModeNone" class="flex-1 py-1 rounded transition text-slate-400 hover:text-white">不打开</button>
+                                    <button id="renameModeAuto" class="flex-1 py-1 rounded transition bg-blue-600 text-white font-bold">自动命名</button>
                                     <button id="renameModeCustom" class="flex-1 py-1 rounded transition text-slate-400 hover:text-white">前后缀</button>
                                 </div>
 
@@ -336,11 +344,11 @@
                                     <div class="grid grid-cols-2 gap-2">
                                         <div>
                                             <span class="text-[10px] text-slate-500 block mb-1">产品名称</span>
-                                            <input type="text" id="autoProductName" class="w-full px-2 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded text-slate-200 focus:outline-none focus:border-blue-500" placeholder="例: TeeWee (默认产品名)">
+                                            <input type="text" id="autoProductName" class="w-full px-2 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded text-slate-200 focus:outline-none focus:border-blue-500" placeholder="例: MM3 ">
                                         </div>
                                         <div>
                                             <span class="text-[10px] text-slate-500 block mb-1">姓名标识</span>
-                                            <input type="text" id="autoUserName" class="w-full px-2 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded text-slate-200 focus:outline-none focus:border-blue-500" placeholder="例: 张三 (选填)">
+                                            <input type="text" id="autoUserName" class="w-full px-2 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded text-slate-200 focus:outline-none focus:border-blue-500" placeholder="例: ABC">
                                         </div>
                                     </div>
                                     <span class="text-[9px] text-slate-500 leading-tight block">
@@ -555,7 +563,7 @@
                                             <span class="text-[10px] font-bold text-slate-500">不透明度</span>
                                             <span id="wmOpacityLabel" class="text-xs font-mono text-indigo-400">100%</span>
                                         </div>
-                                        <input id="wmOpacity" type="range" min="1" max="100" value="80" class="w-full">
+                                        <input id="wmOpacity" type="range" min="1" max="100" value="100" class="w-full">
                                     </div>
                                     <div>
                                         <div class="flex justify-between items-center mb-1">
@@ -817,6 +825,34 @@
     <canvas id="cursor-overlay-canvas" class="fixed inset-0" style="display:none;z-index:9999;pointer-events:none;width:100vw;height:100vh;image-rendering:auto;"></canvas>
 
     <!-- 自定义通知浮窗 (取代 alert) -->
+    <div id="updateOverlay" class="fixed inset-0 z-[10000] hidden items-center justify-center bg-black/75 backdrop-blur-sm px-4" style="-webkit-app-region: no-drag;">
+        <div class="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-950 shadow-2xl p-6 space-y-5">
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-base font-black text-slate-100 tracking-wide">软件升级</h3>
+                    <p id="updateOverlaySubText" class="text-[11px] text-slate-500 mt-1">正在连接更新仓库</p>
+                </div>
+                <button id="updateOverlayCloseBtn" class="w-8 h-8 rounded-full bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800 transition flex items-center justify-center" title="退出更新">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <div class="flex items-center justify-between text-[11px] font-bold">
+                    <span id="updateOverlayStatus" class="text-blue-300">等待检查</span>
+                    <span id="updateOverlayPercent" class="text-slate-500 font-mono">0%</span>
+                </div>
+                <div class="h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                    <div id="updateOverlayFill" class="h-full w-0 bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-300"></div>
+                </div>
+                <p id="updateOverlayDetail" class="min-h-[32px] text-[11px] leading-relaxed text-slate-500">点击更新后会自动检查 GitHub Release，发现新版本后开始下载。</p>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button id="updateOverlayExitBtn" class="px-4 py-2 rounded-lg border border-slate-800 bg-slate-900 text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-800 transition">退出更新</button>
+                <button id="updateOverlayInstallBtn" class="hidden px-4 py-2 rounded-lg bg-blue-600 text-xs font-bold text-white hover:bg-blue-500 transition">重启安装</button>
+            </div>
+        </div>
+    </div>
+
     <div id="toast-container" class="fixed top-6 left-1/2 transform -translate-x-1/2 z-50 flex flex-col space-y-2 pointer-events-none animate-bounce"></div>
 
     <!-- 弹窗确认模态框 (取代 confirm) -->
@@ -876,7 +912,7 @@
         // --- 全局参数状态 ---
         const globalSettings = {
             globalBlurLevel: 25,
-            renameMode: 'none', // 'none'不打开, 'auto'自动命名, 'custom'前后缀
+            renameMode: 'auto', // 'none'不打开, 'auto'自动命名, 'custom'前后缀
             filePrefix: '',
             fileSuffix: '',
             autoProductName: '',
@@ -941,22 +977,29 @@
             }
             
             if (globalSettings.renameMode === 'auto') {
+                // 0. 固定前缀"普展-"
+                const brandPart = "普展-";
+
                 // 1. 超过30s自动加"-长视频"
                 let lengthPart = videoDuration > 30 ? "-长视频" : "";
-                
-                // 2. 当天日期 [YYMMDD]，在2026年5月22日运行时会自动生成 260522
-                let datePart = "260522"; 
-                
+
+                // 2. 当天日期 [YYMMDD]
+                const now = new Date();
+                const y = now.getFullYear().toString().slice(-2);
+                const m = (now.getMonth() + 1).toString().padStart(2, '0');
+                const d = now.getDate().toString().padStart(2, '0');
+                let datePart = `${y}${m}${d}`;
+
                 // 3. 产品名，无输入则为"-产品名"
                 let productInput = globalSettings.autoProductName.trim();
                 let productPart = productInput ? `-${productInput}` : "-产品名";
-                
+
                 // 4. 姓名，无输入则不加
                 let userNameInput = globalSettings.autoUserName.trim();
                 let userPart = userNameInput ? `-${userNameInput}` : "";
-                
-                // 统一拼接。格式：原文件名 + 长度追加 + 日期 + 产品名 + 比例 + 姓名
-                return `${baseCleanName}${lengthPart}-${datePart}${productPart}-${versionSuffix}${userPart}.mp4`;
+
+                // 统一拼接。格式：普展-原文件名 + 长度追加 + 日期 + 产品名 + 比例 + 姓名
+                return `${brandPart}${baseCleanName}${lengthPart}-${datePart}${productPart}-${versionSuffix}${userPart}.mp4`;
             }
             
             if (globalSettings.renameMode === 'custom') {
@@ -1081,7 +1124,7 @@
 
         function loadConfig() {
             const saved = localStorage.getItem('video_converter_config_v5_rename');
-            if (!saved) return;
+            if (!saved) return false;
             const data = JSON.parse(saved);
             
             // 基础配置复原
@@ -1127,6 +1170,7 @@
                 if (s.fileName) s.dom.bgInfo.innerText = `配置背景: ${s.fileName} (请重新上传)`;
             });
             updateRealtimeRenamePreview();
+            return true;
         }
 
         // ==========================================
@@ -1417,6 +1461,7 @@
                         bgType: s.bgType,
                         bgPath: s.bgPath,
                         globalBlurLevel: globalSettings.globalBlurLevel,
+                        duration: projectItem.duration || 0,
                     };
                 });
 
@@ -1510,7 +1555,7 @@
             anchor: 'bottom-left', 
             xOffset: 40,
             yOffset: 40,
-            opacity: 80,
+            opacity: 100,
             rotate: 0,
             bgEnable: false
         };
@@ -3679,41 +3724,116 @@
                 });
             }
 
+            const updateStatusBar = document.getElementById('updateStatusBar');
             const updaterEl = document.getElementById('updateStatusIndicator');
+            const updateStatusFill = document.getElementById('updateStatusFill');
+            const updateCheckBtn = document.getElementById('updateCheckBtn');
+            const updateOverlay = document.getElementById('updateOverlay');
+            const updateOverlayStatus = document.getElementById('updateOverlayStatus');
+            const updateOverlaySubText = document.getElementById('updateOverlaySubText');
+            const updateOverlayDetail = document.getElementById('updateOverlayDetail');
+            const updateOverlayFill = document.getElementById('updateOverlayFill');
+            const updateOverlayPercent = document.getElementById('updateOverlayPercent');
+            const updateOverlayInstallBtn = document.getElementById('updateOverlayInstallBtn');
+            const updateOverlayExitBtn = document.getElementById('updateOverlayExitBtn');
+            const updateOverlayCloseBtn = document.getElementById('updateOverlayCloseBtn');
+            let updateDownloadStarted = false;
+
+            const setUpdateProgress = (percent) => {
+                const safePercent = Math.max(0, Math.min(100, Number(percent) || 0));
+                updateStatusFill.style.width = safePercent + '%';
+                updateOverlayFill.style.width = safePercent + '%';
+                updateOverlayPercent.innerText = Math.round(safePercent) + '%';
+            };
+            const showUpdateStatus = (message, percent = 0, detail = '') => {
+                updateStatusBar.classList.remove('hidden');
+                updaterEl.innerText = message;
+                updateOverlayStatus.innerText = message;
+                if (detail) updateOverlayDetail.innerText = detail;
+                setUpdateProgress(percent);
+            };
+            const openUpdateOverlay = () => {
+                updateOverlay.classList.remove('hidden');
+                updateOverlay.classList.add('flex');
+                updateOverlayInstallBtn.classList.add('hidden');
+            };
+            const closeUpdateOverlay = () => {
+                updateOverlay.classList.add('hidden');
+                updateOverlay.classList.remove('flex');
+            };
+            const hideUpdateStatusSoon = (delay = 4000) => {
+                setTimeout(() => {
+                    if (!updateOverlay.classList.contains('hidden')) return;
+                    updateStatusBar.classList.add('hidden');
+                    setUpdateProgress(0);
+                }, delay);
+            };
+            const beginUpdateCheck = async () => {
+                if (!window.electronAPI) {
+                    openUpdateOverlay();
+                    showUpdateStatus('更新不可用', 100, '当前环境无法连接桌面更新服务。');
+                    return;
+                }
+                updateDownloadStarted = false;
+                openUpdateOverlay();
+                updateCheckBtn.disabled = true;
+                updateCheckBtn.classList.add('opacity-60', 'cursor-wait');
+                updateOverlaySubText.innerText = '正在连接 GitHub Release';
+                showUpdateStatus('正在检查更新...', 12, '正在连接更新仓库，请稍候。');
+                try {
+                    await window.electronAPI.checkForUpdate();
+                } catch (err) {
+                    showUpdateStatus('更新检查失败', 100, '没有成功连接到更新仓库，请检查网络或发布源配置。');
+                    hideUpdateStatusSoon(5000);
+                } finally {
+                    setTimeout(() => {
+                        updateCheckBtn.disabled = false;
+                        updateCheckBtn.classList.remove('opacity-60', 'cursor-wait');
+                    }, 1200);
+                }
+            };
+
+            if (updateCheckBtn) updateCheckBtn.addEventListener('click', beginUpdateCheck);
+            updateOverlayExitBtn?.addEventListener('click', closeUpdateOverlay);
+            updateOverlayCloseBtn?.addEventListener('click', closeUpdateOverlay);
+            updateOverlayInstallBtn?.addEventListener('click', () => window.electronAPI?.installUpdate());
+
             if (window.electronAPI) {
                 window.electronAPI.onUpdateStatus((data) => {
                     switch (data.status) {
                         case 'checking':
-                            updaterEl.classList.remove('hidden');
-                            updaterEl.innerText = '🔄 检查更新...';
+                            openUpdateOverlay();
+                            updateOverlaySubText.innerText = '正在连接 GitHub Release';
+                            showUpdateStatus('检查更新...', 18, '正在读取最新版本信息。');
                             break;
                         case 'available':
-                            updaterEl.innerHTML = '📦 新版本 ' + data.version + ' 可选 <button id="updateDownloadBtn" class="underline hover:text-white ml-1">下载</button>';
-                            updaterEl.classList.remove('hidden');
-                            document.getElementById('updateDownloadBtn')?.addEventListener('click', () => {
-                                updaterEl.innerText = '⬇️ 下载中...';
-                                window.electronAPI.downloadUpdate();
-                            });
+                            updateOverlaySubText.innerText = '发现新版本 ' + data.version;
+                            showUpdateStatus('发现新版本', 35, '正在准备下载更新包。');
+                            if (!updateDownloadStarted) {
+                                updateDownloadStarted = true;
+                                window.electronAPI.downloadUpdate().catch(() => {
+                                    showUpdateStatus('下载启动失败', 100, '更新包下载没有成功启动，请稍后再试。');
+                                });
+                            }
                             break;
                         case 'downloading':
-                            updaterEl.innerText = '⬇️ 下载中 ' + data.percent + '%';
-                            updaterEl.classList.remove('hidden');
+                            updateOverlaySubText.innerText = '正在下载更新包';
+                            showUpdateStatus('下载中', data.percent, '请保持网络连接。下载过程中可以退出该界面，下载会继续在后台进行。');
                             break;
                         case 'downloaded':
-                            updaterEl.innerHTML = '✅ 更新已就绪 <button id="updateInstallBtn" class="underline hover:text-white ml-1">立即重启安装</button>';
-                            document.getElementById('updateInstallBtn')?.addEventListener('click', () => {
-                                window.electronAPI.installUpdate();
-                            });
+                            updateOverlaySubText.innerText = '更新包已下载完成';
+                            showUpdateStatus('更新已就绪', 100, '点击“重启安装”后，软件会关闭并替换为新版本。');
+                            updateOverlayInstallBtn.classList.remove('hidden');
                             break;
                         case 'not-available':
-                            updaterEl.classList.remove('hidden');
-                            updaterEl.innerText = '✅ 已是最新版本';
-                            setTimeout(() => updaterEl.classList.add('hidden'), 4000);
+                            updateOverlaySubText.innerText = '当前已经是最新版本';
+                            showUpdateStatus('已是最新版本', 100, '没有发现可安装的新版本。');
+                            hideUpdateStatusSoon(4000);
                             break;
                         case 'error':
-                            updaterEl.classList.remove('hidden');
-                            updaterEl.innerText = '⚠️ 更新检查失败';
-                            setTimeout(() => updaterEl.classList.add('hidden'), 5000);
+                            updateOverlaySubText.innerText = '更新失败';
+                            showUpdateStatus('更新检查失败', 100, data.message || '请检查网络或 GitHub Release 配置。');
+                            hideUpdateStatusSoon(5000);
                             break;
                     }
                 });
@@ -3745,7 +3865,8 @@
         document.getElementById('resetConfigBtn').onclick = () => { localStorage.removeItem('video_converter_config_v5_rename'); location.reload(); };
 
         window.onload = function() {
-            loadConfig();
+            const loadedConfig = loadConfig();
+            if (!loadedConfig) switchRenameMode('auto');
             loadInitialDatabase();
         };
     </script>

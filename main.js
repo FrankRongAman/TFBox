@@ -82,7 +82,7 @@ function createWindow() {
     minWidth: 1000,
     minHeight: 700,
     icon: appIconPath,
-    title: "TeeWee Factory —— 视频工作站",
+    title: "TeeWee Factory BOX —— 视频工作站",
     frame: false,
     autoHideMenuBar: true,
     webPreferences: {
@@ -120,8 +120,6 @@ app.whenReady().then(() => {
   globalShortcut.register('Shift+F5', () => {
     safeSend('restore-cursor');
   });
-  // 延迟几秒再检查更新，让窗口先渲染
-  setTimeout(() => autoUpdater.checkForUpdates(), 5000);
 });
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
@@ -165,11 +163,11 @@ autoUpdater.on('error', (err) => {
 
 // 前端触发的检查更新
 ipcMain.handle('check-for-update', async () => {
-  autoUpdater.checkForUpdates();
+  return autoUpdater.checkForUpdates();
 });
 // 前端触发的下载更新
 ipcMain.handle('download-update', async () => {
-  autoUpdater.downloadUpdate();
+  return autoUpdater.downloadUpdate();
 });
 // 前端触发的立即重启安装
 ipcMain.handle('install-update', async () => {
@@ -178,15 +176,25 @@ ipcMain.handle('install-update', async () => {
 
 // ==============================================
 //  FFmpeg 单视频转码
+// 硬件编码器检测（NVENC > AMF > QSV > 回退软件）
 // ==============================================
 ipcMain.handle('ffmpeg-convert', async (event, task) => {
-  const { inputPath, outputDir, fileName, width, height, offsetX, offsetY, bgType, bgPath, globalBlurLevel = 25 } = task;
+  const { inputPath, outputDir, fileName, width, height, offsetX, offsetY, bgType, bgPath, globalBlurLevel = 25, duration = 0 } = task;
   const savePath = path.join(outputDir, fileName);
 
   // 确保输出目录存在
   if (!fs.existsSync(outputDir)) {
     fs.mkdirSync(outputDir, { recursive: true });
   }
+
+  // 计算原视频码率 = 文件大小(bytes) * 8 / 时长(秒)，用于同码率输出
+  let sourceBitrate = null;
+  try {
+    if (duration > 0) {
+      const fileSize = fs.statSync(inputPath).size;
+      sourceBitrate = Math.round(fileSize * 8 / duration);
+    }
+  } catch {}
 
   return new Promise((resolve, reject) => {
     let cmd = ffmpeg().input(inputPath);
@@ -195,7 +203,7 @@ ipcMain.handle('ffmpeg-convert', async (event, task) => {
     if (bgType === "blur") {
       const blurRadius = globalBlurLevel / 5;
       filterString = [
-        `[0:v]split=2[bgraw][fgraw];[bgraw]scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},boxblur=${blurRadius}:5,colorlevels=rimax=0.35:gimax=0.35:bimax=0.35[bg]`,
+        `[0:v]split=2[bgraw][fgraw];[bgraw]scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},boxblur=${blurRadius}:5[bg]`,
         `[fgraw]scale=${width}:${height}:force_original_aspect_ratio=decrease[fg]`,
         `[bg][fg]overlay=x=(W-w)/2+${offsetX}:y=(H-h)/2+${offsetY}[v]`
       ];
@@ -227,8 +235,15 @@ ipcMain.handle('ffmpeg-convert', async (event, task) => {
       cmd.videoFilters(filterString);
     }
 
-    cmd.outputOptions("-map", "0:a?", "-preset", "ultrafast");
-    cmd.output(savePath);
+    // 输出选项：码率对齐原视频，medium 预设平衡速度与压缩率
+    const outOpts = ["-map", "0:a?", "-c:v", "libx264", "-preset", "medium", "-pix_fmt", "yuv420p"];
+    if (sourceBitrate) {
+      const capped = Math.min(sourceBitrate, 50000000); // 上限 50Mbps
+      outOpts.push("-b:v", String(capped));
+      outOpts.push("-maxrate", String(Math.round(capped * 1.2)));
+      outOpts.push("-bufsize", String(Math.round(capped * 2)));
+    }
+    cmd.outputOptions(outOpts).output(savePath);
 
     currentFFmpeg = cmd;
     cmd.on("progress", (progress) => {

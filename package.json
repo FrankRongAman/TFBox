@@ -1,18 +1,19 @@
 {
-  "name": "teewee-factory",
-  "version": "1.0.0",
-  "description": "TeeWee Factory —— 视频工作站（三版导出 + 智能水印 + 金手指指针）",
+  "name": "teewee-factory-box",
+  "version": "1.1.2",
+  "description": "TeeWee Factory BOX —— 视频工作站（三版导出 + 智能水印 + 金手指指针）",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
     "build": "electron-builder",
-    "release": "electron-builder --win --x64 --publish always"
+    "release": "electron-builder --win --x64 --publish always",
+    "release:patch": "npm version patch --no-git-tag-version && electron-builder --win --x64 --publish always"
   },
   "author": "TeeWee",
   "build": {
     "appId": "com.teewee.factory",
-    "productName": "TeeWee Factory",
+    "productName": "TeeWee Factory BOX",
     "electronDist": "./node_modules/electron/dist",
     "win": {
       "icon": "resource/TFBOX.ico",
@@ -39,8 +40,9 @@
     ],
     "publish": {
       "provider": "github",
-      "owner": "YOUR_GITHUB_USERNAME",
-      "repo": "YOUR_REPO_NAME"
+      "owner": "FrankRongAman",
+      "repo": "TFBox",
+      "releaseType": "release"
     }
   },
   "dependencies": {
