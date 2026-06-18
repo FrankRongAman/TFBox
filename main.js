@@ -29,17 +29,8 @@ function cleanupBeforeQuit() {
 
   try { globalShortcut.unregisterAll() } catch {}
 
-  try {
-    if (cursorNative && typeof cursorNative.shutdownFast === 'function') {
-      cursorNative.shutdownFast()
-    }
-  } catch (e) {
-    console.error('Failed to fast-shutdown cursor overlay:', e.message)
-  }
-
-  // Do not call cursorNative.stop() during app shutdown.
-  // Some GPU drivers can bugcheck while DX resources are released from Electron's quit path.
-  // The process exit will reclaim GPU resources; explicit "restore cursor" still calls stop().
+  // The native cursor overlay is intentionally disabled. It uses DirectX/GPU
+  // resources and has triggered VIDEO_SCHEDULER_INTERNAL_ERROR on shutdown.
 }
 
 // 安全发送 IPC 消息，防止窗口销毁后报错
@@ -422,8 +413,10 @@ ipcMain.handle('read-clickpack-config', async (event, dirPath) => {
 //  金手指：Native C++ DirectX Overlay 引擎
 // ==============================================
 let cursorNative = null;
+const CURSOR_OVERLAY_ENABLED = false;
 
 function getCursorNative() {
+  if (!CURSOR_OVERLAY_ENABLED) return null;
   if (!cursorNative) {
     try {
       cursorNative = require('native-cursor');
@@ -437,7 +430,7 @@ function getCursorNative() {
 
 ipcMain.handle('apply-global-cursor', async (event, { frames, states, hotX, hotY, fps, scale }) => {
   const mod = getCursorNative();
-  if (!mod) throw new Error('Native cursor module not available');
+  if (!mod) throw new Error('Cursor overlay is disabled for system stability');
 
   // 先停止旧引擎
   mod.stop();
