@@ -1368,8 +1368,10 @@
         };
 
         // 三版导出画布实时刷新系统
-        function renderExportFrames() {
-            if (activeExportProject && exportPreviewVideoEl.readyState >= 2) {
+        let lastExportPreviewDraw = 0;
+        function renderExportFrames(timestamp = 0) {
+            if (activeExportProject && exportPreviewVideoEl.readyState >= 2 && timestamp - lastExportPreviewDraw >= 66) {
+                lastExportPreviewDraw = timestamp;
                 ['v1', 'v2', 'v3'].forEach(key => {
                     const canvas = document.getElementById(`canvas-${key}`);
                     if (canvas) {
@@ -1736,8 +1738,10 @@
 
         const wmCtx = wmPreviewCanvas.getContext('2d');
 
-        function renderWmFrame() {
-            if (activeWmProject && !previewVideoEl.paused && previewVideoEl.readyState >= 2) {
+        let lastWmPreviewDraw = 0;
+        function renderWmFrame(timestamp = 0) {
+            if (activeWmProject && !previewVideoEl.paused && previewVideoEl.readyState >= 2 && timestamp - lastWmPreviewDraw >= 66) {
+                lastWmPreviewDraw = timestamp;
                 const cW = wmPreviewCanvas.width;
                 const cH = wmPreviewCanvas.height;
 

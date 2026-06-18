@@ -5,6 +5,16 @@ const fs = require('fs')
 const { execFile } = require('child_process')
 const { autoUpdater } = require('electron-updater')
 
+// Avoid Chromium/Electron GPU process usage. On affected display drivers this
+// can trigger VIDEO_SCHEDULER_INTERNAL_ERROR after the app has been open awhile.
+app.disableHardwareAcceleration()
+app.commandLine.appendSwitch('disable-gpu')
+app.commandLine.appendSwitch('disable-gpu-compositing')
+app.commandLine.appendSwitch('disable-gpu-rasterization')
+app.commandLine.appendSwitch('disable-accelerated-video-decode')
+app.commandLine.appendSwitch('disable-accelerated-2d-canvas')
+app.commandLine.appendSwitch('disable-features', 'UseSkiaRenderer,Vulkan,CanvasOopRasterization')
+
 // FFmpeg 路径
 const ffmpegPath = app.isPackaged
   ? path.join(process.resourcesPath, 'ffmpeg.exe')
