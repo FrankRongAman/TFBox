@@ -25,6 +25,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // 配置持久化 (TempConfig)
   readTempConfig: () => ipcRenderer.invoke('read-temp-config'),
   writeTempConfig: (data) => ipcRenderer.invoke('write-temp-config', data),
+  getConfigDirectory: () => ipcRenderer.invoke('get-config-directory'),
+  readTabConfig: (tab) => ipcRenderer.invoke('read-tab-config', tab),
+  writeTabConfig: (tab, data) => ipcRenderer.invoke('write-tab-config', tab, data),
   // 水印视频导出
   convertWatermarkVideo: (task) => ipcRenderer.invoke('ffmpeg-watermark-convert', task),
   // 金手指：恢复系统鼠标 (Shift+F5)

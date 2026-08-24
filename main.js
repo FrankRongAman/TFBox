@@ -55,8 +55,14 @@ function safeSend(channel, data) {
   }
 }
 
-// 配置文件路径 (userData 跨会话持久化, 无编码问题)
+// 临时运行配置仍放在 Electron userData；用户手动保存的选项卡配置放在文档目录。
 const CONFIG_PATH = path.join(app.getPath('userData'), 'config.json')
+const CONFIG_DIR = path.join(app.getPath('documents'), 'TFBOX_Config')
+
+function getTabConfigPath(tab) {
+  const safeTab = String(tab || 'export').replace(/[^a-zA-Z0-9_-]/g, '_')
+  return path.join(CONFIG_DIR, `${safeTab}.json`)
+}
 
 function readConfig() {
   try {
@@ -183,7 +189,7 @@ ipcMain.handle('install-update', async () => {
 // 硬件编码器检测（NVENC > AMF > QSV > 回退软件）
 // ==============================================
 ipcMain.handle('ffmpeg-convert', async (event, task) => {
-  const { inputPath, outputDir, fileName, width, height, offsetX, offsetY, bgType, bgPath, globalBlurLevel = 25, duration = 0 } = task;
+  const { inputPath, outputDir, fileName, width, height, offsetX, offsetY, bgType, bgPath, globalBlurLevel = 25, globalBgMode = 'blur', duration = 0 } = task;
   const savePath = path.join(outputDir, fileName);
 
   // 确保输出目录存在
@@ -204,7 +210,14 @@ ipcMain.handle('ffmpeg-convert', async (event, task) => {
     let cmd = ffmpeg().input(inputPath);
     let filterString = "";
 
-    if (bgType === "blur") {
+    if (globalBgMode === "black" && bgType !== "image" && bgType !== "video") {
+      filterString = [
+        `color=c=black:s=${width}x${height}:d=1[bg]`,
+        `[0:v]scale=${width}:${height}:force_original_aspect_ratio=decrease[fg]`,
+        `[bg][fg]overlay=(W-w)/2+${offsetX}:(H-h)/2+${offsetY}[v]`
+      ];
+    }
+    else if (bgType === "blur") {
       const blurRadius = globalBlurLevel / 5;
       filterString = [
         `[0:v]split=2[bgraw][fgraw];[bgraw]scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},boxblur=${blurRadius}:5[bg]`,
@@ -285,6 +298,27 @@ ipcMain.handle('write-temp-config', async (event, data) => {
     writeConfig(cfg);
   }
   return true;
+});
+
+// 用户手动保存的配置：每个选项卡一个 JSON 文件，位于“文档/TFBOX_Config”。
+ipcMain.handle('get-config-directory', async () => CONFIG_DIR);
+ipcMain.handle('read-tab-config', async (event, tab) => {
+  try {
+    const configPath = getTabConfigPath(tab);
+    if (!fs.existsSync(configPath)) return null;
+    return JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+  } catch {
+    return null;
+  }
+});
+ipcMain.handle('write-tab-config', async (event, tab, data) => {
+  try {
+    fs.mkdirSync(CONFIG_DIR, { recursive: true });
+    fs.writeFileSync(getTabConfigPath(tab), JSON.stringify(data || {}, null, 2), 'utf-8');
+    return { success: true, path: getTabConfigPath(tab) };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
 });
 
 // ==============================================

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN" class="dark">
 <head>
     <meta charset="UTF-8">
@@ -175,6 +175,11 @@
                 <i class="fa-solid fa-rotate text-[9px]"></i>
                 <span>更新</span>
             </button>
+            <button id="topSaveConfigBtn" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[10px] font-bold transition whitespace-nowrap flex items-center gap-1" title="保存当前选项卡配置">
+                <i class="fa-solid fa-floppy-disk text-[9px]"></i>
+                <span>保存配置</span>
+            </button>
+            <span id="topSaveConfigStatus" class="text-[9px] text-emerald-400 hidden whitespace-nowrap">已保存</span>
             <button id="minBtn" class="w-7 h-7 rounded-full border-none bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition flex items-center justify-center text-[10px]">—</button>
             <button id="closeBtn" class="w-7 h-7 rounded-full border-none bg-red-950/40 text-red-400 hover:bg-red-600 hover:text-white transition flex items-center justify-center text-xs">×</button>
         </div>
@@ -320,6 +325,10 @@
                                 <p class="text-[10px] text-slate-500 leading-relaxed">
                                     当分屏没有手动设定自定义背景视频/图片时，系统会默认将原视频放大并实施高斯模糊。
                                 </p>
+                                <div class="flex items-center gap-2 pt-1">
+                                    <button id="globalBgBlurBtn" class="px-3 py-1.5 rounded-lg border border-indigo-500/40 bg-indigo-950/20 text-[10px] font-bold text-indigo-300 hover:border-indigo-500/60 transition">模糊背景</button>
+                                    <button id="globalBgBlackBtn" class="px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-950 text-[10px] font-bold text-slate-400 hover:text-white hover:border-slate-700 transition">黑背景</button>
+                                </div>
                                 <div class="space-y-2 pt-2">
                                     <div class="flex justify-between items-center">
                                         <span class="text-[10px] font-bold text-slate-500 uppercase">模糊强度</span>
@@ -914,6 +923,7 @@
         // --- 全局参数状态 ---
         const globalSettings = {
             globalBlurLevel: 25,
+            globalBgMode: 'blur',
             renameMode: 'auto', // 'none'不打开, 'auto'自动命名, 'custom'前后缀
             filePrefix: '',
             fileSuffix: '',
@@ -923,6 +933,7 @@
             v2: { name: '1:1 正方形', width: 1080, height: 1080, offsetX: 0, offsetY: 0, bgType: 'blur', fileName: '' },
             v3: { name: '16:9 横屏', width: 1920, height: 1080, offsetX: 0, offsetY: 0, bgType: 'blur', fileName: '' }
         };
+        let activeTabName = 'export';
 
         // --- 视频自定义重命名联动逻辑 ---
         const renameModeNone = document.getElementById('renameModeNone');
@@ -1036,6 +1047,8 @@
         // --- 全局模糊度联动逻辑 ---
         const globalBlurRange = document.getElementById('globalBlurRange');
         const globalBlurNum = document.getElementById('globalBlurNum');
+        const globalBgBlurBtn = document.getElementById('globalBgBlurBtn');
+        const globalBgBlackBtn = document.getElementById('globalBgBlackBtn');
 
         const syncGlobalBlur = (val) => {
             globalSettings.globalBlurLevel = parseInt(val) || 25;
@@ -1043,9 +1056,25 @@
             globalBlurNum.value = val;
         };
 
+        const syncGlobalBgMode = (mode) => {
+            globalSettings.globalBgMode = mode === 'black' ? 'black' : 'blur';
+            if (globalBgBlurBtn && globalBgBlackBtn) {
+                if (globalSettings.globalBgMode === 'black') {
+                    globalBgBlurBtn.className = 'px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-950 text-[10px] font-bold text-slate-400 hover:text-white hover:border-slate-700 transition';
+                    globalBgBlackBtn.className = 'px-3 py-1.5 rounded-lg border border-red-500/40 bg-red-950/20 text-[10px] font-bold text-red-300 hover:border-red-500/60 transition';
+                } else {
+                    globalBgBlurBtn.className = 'px-3 py-1.5 rounded-lg border border-indigo-500/40 bg-indigo-950/20 text-[10px] font-bold text-indigo-300 hover:border-indigo-500/60 transition';
+                    globalBgBlackBtn.className = 'px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-950 text-[10px] font-bold text-slate-400 hover:text-white hover:border-slate-700 transition';
+                }
+            }
+        };
+
         globalBlurRange.oninput = (e) => syncGlobalBlur(e.target.value);
         globalBlurNum.oninput = (e) => syncGlobalBlur(e.target.value);
+        if (globalBgBlurBtn) globalBgBlurBtn.onclick = () => syncGlobalBgMode('blur');
+        if (globalBgBlackBtn) globalBgBlackBtn.onclick = () => syncGlobalBgMode('black');
         syncGlobalBlur(globalSettings.globalBlurLevel);
+        syncGlobalBgMode(globalSettings.globalBgMode);
 
         // --- 初始化配置面板 ---
         ['v2', 'v3'].forEach(key => {
@@ -1107,22 +1136,81 @@
             container.appendChild(temp);
         });
 
-        // --- 持久化逻辑 ---
-        saveConfigBtn.onclick = () => {
-            const data = {
-                globalBlurLevel: globalSettings.globalBlurLevel, 
+        // --- 持久化逻辑：每个选项卡独立写入文档/TFBOX_Config ---
+        function getExportConfigData() {
+            return {
+                globalBlurLevel: globalSettings.globalBlurLevel,
+                globalBgMode: globalSettings.globalBgMode,
                 renameMode: globalSettings.renameMode,
                 filePrefix: globalSettings.filePrefix,
                 fileSuffix: globalSettings.fileSuffix,
                 autoProductName: globalSettings.autoProductName,
                 autoUserName: globalSettings.autoUserName,
-                v2: { offsetX: globalSettings.v2.offsetX, offsetY: globalSettings.v2.offsetY, fileName: globalSettings.v2.fileName },
-                v3: { offsetX: globalSettings.v3.offsetX, offsetY: globalSettings.v3.offsetY, fileName: globalSettings.v3.fileName }
+                v1: { offsetX: globalSettings.v1.offsetX, offsetY: globalSettings.v1.offsetY, bgType: globalSettings.v1.bgType, bgPath: globalSettings.v1.bgPath, fileName: globalSettings.v1.fileName },
+                v2: { offsetX: globalSettings.v2.offsetX, offsetY: globalSettings.v2.offsetY, bgType: globalSettings.v2.bgType, bgPath: globalSettings.v2.bgPath, fileName: globalSettings.v2.fileName },
+                v3: { offsetX: globalSettings.v3.offsetX, offsetY: globalSettings.v3.offsetY, bgType: globalSettings.v3.bgType, bgPath: globalSettings.v3.bgPath, fileName: globalSettings.v3.fileName }
             };
-            localStorage.setItem('video_converter_config_v5_rename', JSON.stringify(data));
-            saveStatus.style.opacity = 1;
-            setTimeout(() => saveStatus.style.opacity = 0, 2000);
-        };
+        }
+
+        function getWatermarkConfigData() {
+            const data = { ...wmConfig };
+            delete data.imgSource;
+            return data;
+        }
+
+        function getCursorConfigData() {
+            const current = typeof AppState !== 'undefined' && AppState.activeConfigId
+                ? AppState.configs?.find(c => c.id === AppState.activeConfigId)
+                : null;
+            return current ? { activeConfigId: current.id, name: current.name, fps: current.fps, hotspotX: current.hotspotX, hotspotY: current.hotspotY, scale: current.scale } : {};
+        }
+
+        async function saveActiveTabConfig(tab = activeTabName) {
+            const data = tab === 'watermark' ? getWatermarkConfigData() : tab === 'cursor' ? getCursorConfigData() : getExportConfigData();
+            if (window.electronAPI?.writeTabConfig) {
+                const result = await window.electronAPI.writeTabConfig(tab, data);
+                if (!result?.success) throw new Error(result?.error || '写入配置失败');
+            }
+            if (tab === 'export') localStorage.setItem('video_converter_config_v5_rename', JSON.stringify(data));
+            const status = document.getElementById('topSaveConfigStatus');
+            if (status) {
+                status.innerText = '已保存 ' + (tab === 'export' ? '三版导出' : tab === 'watermark' ? '智能水印' : '金手指');
+                status.classList.remove('hidden');
+                setTimeout(() => status.classList.add('hidden'), 2200);
+            }
+            if (tab === 'export' && saveStatus) {
+                saveStatus.style.opacity = 1;
+                setTimeout(() => saveStatus.style.opacity = 0, 2000);
+            }
+        }
+
+        saveConfigBtn.onclick = () => saveActiveTabConfig('export').catch(err => alert('保存配置失败：' + err.message));
+        document.getElementById('topSaveConfigBtn').onclick = () => saveActiveTabConfig().catch(err => alert('保存配置失败：' + err.message));
+
+        async function loadTabConfig(tab) {
+            if (!window.electronAPI?.readTabConfig) return;
+            const data = await window.electronAPI.readTabConfig(tab);
+            if (!data) return;
+            if (tab === 'export') {
+                localStorage.setItem('video_converter_config_v5_rename', JSON.stringify(data));
+                loadConfig();
+            } else if (tab === 'watermark') {
+                Object.keys(data).forEach(key => {
+                    if (key !== 'imgSource' && key in wmConfig) wmConfig[key] = data[key];
+                });
+                wmOpacity.value = wmConfig.opacity ?? 100;
+                wmOpacityLabel.innerText = `${wmConfig.opacity ?? 100}%`;
+                document.getElementById('wmImgScaleRange').value = (wmConfig.imgScale ?? 1) * 10;
+                document.getElementById('wmImgScaleLabel').innerText = `x${Number(wmConfig.imgScale ?? 1).toFixed(1)}`;
+                document.getElementById('wmXOffset').value = wmConfig.xOffset ?? 40;
+                document.getElementById('wmYOffset').value = wmConfig.yOffset ?? 40;
+                document.getElementById('wmXLabel').innerText = `${wmConfig.xOffset ?? 40}%`;
+                document.getElementById('wmYLabel').innerText = `${wmConfig.yOffset ?? 40}%`;
+                document.getElementById('wmRotate').value = wmConfig.rotate ?? 0;
+                document.getElementById('wmRotateLabel').innerText = `${wmConfig.rotate ?? 0}°`;
+                document.getElementById('wmBgEnable').checked = !!wmConfig.bgEnable;
+            }
+        }
 
         function loadConfig() {
             const saved = localStorage.getItem('video_converter_config_v5_rename');
@@ -1132,6 +1220,9 @@
             // 基础配置复原
             if (data.globalBlurLevel !== undefined) {
                 syncGlobalBlur(data.globalBlurLevel);
+            }
+            if (data.globalBgMode !== undefined) {
+                syncGlobalBgMode(data.globalBgMode);
             }
             
             // 命名配置复原
@@ -1157,13 +1248,15 @@
 
             Object.keys(data).forEach(key => {
                 const s = globalSettings[key];
-                if (!s) return;
+                if (!s || typeof s !== 'object' || !('offsetX' in s)) return;
                 const d = data[key];
                 
                 // 边界与负数合法性复原
                 s.offsetX = Math.max(-1080, Math.min(1080, d.offsetX || 0));
                 s.offsetY = Math.max(-1920, Math.min(1920, d.offsetY || 0));
                 s.fileName = d.fileName || '';
+                if (d.bgType) s.bgType = d.bgType;
+                if (d.bgPath) s.bgPath = d.bgPath;
                 
                 s.dom.rx.value = s.offsetX;
                 s.dom.nx.value = s.offsetX;
@@ -1404,6 +1497,11 @@
                     else { dW = canvas.width; dH = dW / sR; }
                     ctx.drawImage(src, (canvas.width - dW) / 2, (canvas.height - dH) / 2, dW, dH);
                 }
+            } else if (globalSettings.globalBgMode === 'black') {
+                ctx.save();
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.restore();
             } else {
                 ctx.save();
                 const blurValue = globalSettings.globalBlurLevel / 2;
@@ -1465,6 +1563,7 @@
                         bgType: s.bgType,
                         bgPath: s.bgPath,
                         globalBlurLevel: globalSettings.globalBlurLevel,
+                        globalBgMode: globalSettings.globalBgMode,
                         duration: projectItem.duration || 0,
                     };
                 });
@@ -3731,6 +3830,8 @@
                     }
                 }).catch(() => {});
             }
+            loadTabConfig('export').catch(() => {});
+            loadTabConfig('watermark').catch(() => {});
 
             function saveTempConfig() {
                 if (!window.electronAPI) return;
@@ -3886,8 +3987,10 @@
                 btn.classList.add('active');
 
                 const tab = btn.dataset.tab;
+                activeTabName = tab;
                 document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
                 document.getElementById(`panel-${tab}`).classList.add('active');
+                loadTabConfig(tab).catch(() => {});
 
                 const theaterBtn = document.getElementById('theaterModeFloatingBtn');
                 if (tab === 'cursor') {
