@@ -383,61 +383,6 @@ ipcMain.handle('ffmpeg-watermark-convert', async (event, task) => {
 });
 
 // ==============================================
-//  自由裁剪：A/B/C 多视频模板合成
-// ==============================================
-ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
-  const { outputDir, fileName, width, height, fps = 30, background = 'blur', slots = [] } = task;
-  const validSlots = slots.filter(slot => slot && slot.path && fs.existsSync(slot.path)).slice(0, 3);
-  if (!validSlots.length) throw new Error('至少需要一个有效的视频卡位');
-  if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir, { recursive: true });
-  const savePath = path.join(outputDir, fileName);
-
-  return new Promise((resolve, reject) => {
-    const cmd = ffmpeg();
-    validSlots.forEach(slot => cmd.input(slot.path));
-    const filters = [];
-    let currentLabel;
-
-    if (background === 'black') {
-      filters.push(`color=c=black:s=${width}x${height}:r=${fps}[bg]`);
-      currentLabel = 'bg';
-    } else {
-      filters.push(`[0:v]scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},boxblur=24:2[bg]`);
-      currentLabel = 'bg';
-    }
-
-    validSlots.forEach((slot, index) => {
-      const slotW = Math.max(32, Math.round(Number(slot.width) || width));
-      const slotH = Math.max(32, Math.round(Number(slot.height) || height));
-      const scale = Math.max(0.05, Number(slot.scale) || 1);
-      const scaledW = Math.max(32, Math.round(slotW * scale));
-      const scaledH = Math.max(32, Math.round(slotH * scale));
-      const inputLabel = `slot${index}`;
-      const outputLabel = `crop${index}`;
-      const angle = (Number(slot.rotation) || 0) * Math.PI / 180;
-      let slotFilter = `[${index}:v]setpts=PTS-STARTPTS,scale=${scaledW}:${scaledH}:force_original_aspect_ratio=decrease,pad=${scaledW}:${scaledH}:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=rgba`;
-      if (Number(slot.rotation)) slotFilter += `,rotate=${angle.toFixed(6)}:c=none:ow=rotw(${angle.toFixed(6)}):oh=roth(${angle.toFixed(6)})`;
-      slotFilter += `[${inputLabel}]`;
-      filters.push(slotFilter);
-      const x = Math.round(Number(slot.x) || 0);
-      const y = Math.round(Number(slot.y) || 0);
-      filters.push(`[${currentLabel}][${inputLabel}]overlay=${x}:${y}:eof_action=repeat:shortest=1[${outputLabel}]`);
-      currentLabel = outputLabel;
-    });
-
-    cmd.complexFilter(filters).outputOptions([
-      '-map', `[${currentLabel}]`, '-map', '0:a?', '-c:v', 'libx264', '-preset', 'medium',
-      '-pix_fmt', 'yuv420p', '-r', String(fps), '-shortest'
-    ]).output(savePath);
-    currentFFmpeg = cmd;
-    cmd.on('progress', progress => safeSend('convert-progress', { taskId: task.taskId, percent: progress.percent || 0 }));
-    cmd.on('end', () => { currentFFmpeg = null; resolve({ success: true, savePath }); });
-    cmd.on('error', error => { currentFFmpeg = null; reject(new Error(error.message)); });
-    cmd.run();
-  });
-});
-
-// ==============================================
 //  选择导出目录（系统对话框）
 // ==============================================
 ipcMain.handle('select-output-folder', async () => {
