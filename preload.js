@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   writeTabConfig: (tab, data) => ipcRenderer.invoke('write-tab-config', tab, data),
   // 水印视频导出
   convertWatermarkVideo: (task) => ipcRenderer.invoke('ffmpeg-watermark-convert', task),
+  // 自由裁剪：A/B/C 多视频模板合成
+  convertCropVideo: (task) => ipcRenderer.invoke('ffmpeg-crop-convert', task),
   // 金手指：恢复系统鼠标 (Shift+F5)
   onRestoreCursor: (callback) => ipcRenderer.on('restore-cursor', () => callback()),
   // 金手指：从 ClickPack 目录读取 PNG 序列帧
