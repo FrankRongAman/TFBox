@@ -28,8 +28,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getConfigDirectory: () => ipcRenderer.invoke('get-config-directory'),
   readTabConfig: (tab) => ipcRenderer.invoke('read-tab-config', tab),
   writeTabConfig: (tab, data) => ipcRenderer.invoke('write-tab-config', tab, data),
+  saveCropScheme: (payload) => ipcRenderer.invoke('save-crop-scheme', payload),
+  loadCropScheme: () => ipcRenderer.invoke('load-crop-scheme'),
   // 水印视频导出
   convertWatermarkVideo: (task) => ipcRenderer.invoke('ffmpeg-watermark-convert', task),
+  // 自由裁剪/多卡位视频导出
+  convertCropVideo: (task) => ipcRenderer.invoke('ffmpeg-crop-convert', task),
   // 金手指：恢复系统鼠标 (Shift+F5)
   onRestoreCursor: (callback) => ipcRenderer.on('restore-cursor', () => callback()),
   // 金手指：从 ClickPack 目录读取 PNG 序列帧

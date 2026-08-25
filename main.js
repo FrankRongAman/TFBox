@@ -58,6 +58,7 @@ function safeSend(channel, data) {
 // 临时运行配置仍放在 Electron userData；用户手动保存的选项卡配置放在文档目录。
 const CONFIG_PATH = path.join(app.getPath('userData'), 'config.json')
 const CONFIG_DIR = path.join(app.getPath('documents'), 'TFBOX_Config')
+const CROP_SCHEME_DIR = path.join(CONFIG_DIR, 'crop-schemes')
 
 function getTabConfigPath(tab) {
   const safeTab = String(tab || 'export').replace(/[^a-zA-Z0-9_-]/g, '_')
@@ -321,6 +322,55 @@ ipcMain.handle('write-tab-config', async (event, tab, data) => {
   }
 });
 
+// 自由裁剪导出方案：独立 JSON 文件，保存到“文档/TFBOX_Config/crop-schemes”。
+ipcMain.handle('save-crop-scheme', async (event, payload) => {
+  try {
+    const rawName = String(payload?.name || '').trim()
+    const safeName = rawName
+      .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
+      .replace(/[. ]+$/g, '')
+      .slice(0, 80)
+    const data = payload?.data
+    if (!safeName) return { success: false, error: '方案名称不能为空' }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return { success: false, error: '方案数据无效' }
+
+    const serialized = JSON.stringify({ ...data, schemeName: rawName, savedAt: new Date().toISOString() }, null, 2)
+    if (Buffer.byteLength(serialized, 'utf8') > 5 * 1024 * 1024) return { success: false, error: '方案文件超过 5 MB' }
+
+    fs.mkdirSync(CROP_SCHEME_DIR, { recursive: true })
+    const schemePath = path.join(CROP_SCHEME_DIR, `${safeName}.json`)
+    fs.writeFileSync(schemePath, serialized, 'utf-8')
+    return { success: true, path: schemePath, name: rawName }
+  } catch (error) {
+    return { success: false, error: error.message }
+  }
+})
+
+ipcMain.handle('load-crop-scheme', async () => {
+  try {
+    fs.mkdirSync(CROP_SCHEME_DIR, { recursive: true })
+    const result = await dialog.showOpenDialog({
+      title: '读取自由裁剪方案',
+      defaultPath: CROP_SCHEME_DIR,
+      properties: ['openFile'],
+      filters: [{ name: 'TFBox 裁剪方案', extensions: ['json'] }]
+    })
+    if (result.canceled || !result.filePaths?.[0]) return { success: false, canceled: true }
+
+    const schemePath = result.filePaths[0]
+    const data = JSON.parse(fs.readFileSync(schemePath, 'utf-8'))
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('方案 JSON 格式无效')
+    return {
+      success: true,
+      path: schemePath,
+      name: String(data.schemeName || path.basename(schemePath, path.extname(schemePath))),
+      data
+    }
+  } catch (error) {
+    return { success: false, error: error.message }
+  }
+})
+
 // ==============================================
 //  水印视频导出（FFmpeg）
 // ==============================================
@@ -381,6 +431,120 @@ ipcMain.handle('ffmpeg-watermark-convert', async (event, task) => {
     cmd.run();
   });
 });
+
+// ==============================================
+//  自由裁剪/多卡位合成（FFmpeg）
+// ==============================================
+ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
+  const width = Math.max(64, Math.min(7680, Math.round(Number(task?.width) || 1920)))
+  const height = Math.max(64, Math.min(7680, Math.round(Number(task?.height) || 1080)))
+  const outputDir = String(task?.outputDir || '')
+  const fileName = path.basename(String(task?.fileName || 'crop-output.mp4'))
+  const slots = Array.isArray(task?.slots) ? task.slots.slice(0, 2) : []
+
+  if (!outputDir) throw new Error('裁剪导出目录不能为空')
+  if (fileName !== String(task?.fileName || '')) throw new Error('裁剪输出文件名无效')
+  if (!slots.length) throw new Error('至少需要一个裁剪卡位')
+
+  const normalizedSlots = slots.map((slot, index) => {
+    const inputPath = String(slot?.inputPath || '')
+    if (!inputPath || !fs.existsSync(inputPath)) throw new Error(`找不到卡位 ${index + 1} 的视频文件`)
+
+    const number = (value, fallback, min, max) => {
+      const parsed = Number(value)
+      return Math.max(min, Math.min(max, Number.isFinite(parsed) ? parsed : fallback))
+    }
+
+    return {
+      inputPath,
+      x: number(slot.x, 0, -100, 100),
+      y: number(slot.y, 0, -100, 100),
+      width: number(slot.width, 50, 4, 200),
+      height: number(slot.height, 50, 4, 200),
+      scale: number(slot.scale, 1, 0.25, 5),
+      rotation: number(slot.rotation, 0, -360, 360),
+      cropX: number(slot.cropX, 0, -50, 50),
+      cropY: number(slot.cropY, 0, -50, 50)
+    }
+  })
+
+  if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir, { recursive: true })
+  const savePath = path.join(outputDir, fileName)
+
+  return new Promise((resolve, reject) => {
+    const cmd = ffmpeg()
+    normalizedSlots.forEach(slot => cmd.input(slot.inputPath))
+
+    const filters = []
+    const firstSlot = normalizedSlots[0]
+    const firstInput = '[0:v]'
+    let canvasRef = '[canvas]'
+
+    if (task?.background === 'black') {
+      filters.push(`color=c=black:s=${width}x${height}:r=30[canvas]`)
+    } else {
+      // split keeps the first source available both as the blurred background and
+      // as the first foreground slot.
+      filters.push(`[0:v]split=2[bgraw][slot0raw]`)
+      const blurRadius = Math.max(1, Math.min(40, Number(task?.blurLevel) / 5 || 5))
+      filters.push(`[bgraw]scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},boxblur=${blurRadius}:5[canvas]`)
+    }
+
+    normalizedSlots.forEach((slot, index) => {
+      const slotWidth = Math.max(4, Math.round(width * slot.width / 100))
+      const slotHeight = Math.max(4, Math.round(height * slot.height / 100))
+      const slotX = Math.round(width * slot.x / 100)
+      const slotY = Math.round(height * slot.y / 100)
+      const sourceRef = index === 0 && task?.background !== 'black' ? '[slot0raw]' : `[${index}:v]`
+      const scale = Number(slot.scale.toFixed(3))
+      const cropLabel = `cropSlot${index}`
+      const scaledWidth = `trunc(iw*${scale}/2)*2`
+      const scaledHeight = `trunc(ih*${scale}/2)*2`
+      let slotFilter = `${sourceRef}setpts=PTS-STARTPTS,scale=${slotWidth}:${slotHeight}:force_original_aspect_ratio=increase,crop=${slotWidth}:${slotHeight}:(iw-ow)/2+(iw-ow)*${slot.cropX}/100:(ih-oh)/2+(ih-oh)*${slot.cropY}/100,scale=${scaledWidth}:${scaledHeight},format=rgba`
+      if (slot.rotation !== 0) {
+        const rotationRadians = (slot.rotation * Math.PI / 180).toFixed(6)
+        slotFilter += `,rotate=${rotationRadians}:ow=rotw(${rotationRadians}):oh=roth(${rotationRadians}):c=none`
+      }
+      slotFilter += `[${cropLabel}]`
+      filters.push(slotFilter)
+      const nextCanvas = `canvas${index}`
+      const overlayOptions = task?.background === 'black' && index === 0
+        ? ':shortest=1'
+        : ':eof_action=pass:repeatlast=0'
+      filters.push(`${canvasRef}[${cropLabel}]overlay=x=${slotX}+(${slotWidth}-w)/2:y=${slotY}+(${slotHeight}-h)/2${overlayOptions}[${nextCanvas}]`)
+      canvasRef = `[${nextCanvas}]`
+    })
+
+    filters.push(`${canvasRef}format=yuv420p[video]`)
+    cmd.complexFilter(filters)
+      .outputOptions([
+        '-map', '[video]',
+        '-map', '0:a?',
+        '-c:v', 'libx264',
+        '-preset', 'medium',
+        '-pix_fmt', 'yuv420p',
+        '-shortest'
+      ])
+      .output(savePath)
+
+    currentFFmpeg = cmd
+    cmd.on('progress', progress => {
+      safeSend('convert-progress', {
+        taskId: task?.taskId,
+        percent: progress.percent || 0
+      })
+    })
+    cmd.on('end', () => {
+      currentFFmpeg = null
+      resolve({ success: true, savePath })
+    })
+    cmd.on('error', error => {
+      currentFFmpeg = null
+      reject(new Error(error.message))
+    })
+    cmd.run()
+  })
+})
 
 // ==============================================
 //  选择导出目录（系统对话框）
