@@ -182,7 +182,7 @@
         .crop-view { animation: crop-view-in 180ms ease-out; }
         .crop-design-grid {
             display: grid;
-            grid-template-columns: 220px minmax(420px, 1fr) 248px;
+            grid-template-columns: 220px minmax(420px, 1fr) 300px;
             min-height: 590px;
         }
         .crop-side-pane { background: rgba(2, 6, 23, 0.38); }
@@ -251,12 +251,21 @@
         .crop-segment button { min-height: 26px; color: #64748b; border-radius: 4px; font-size: 10px; font-weight: 700; transition: 140ms ease; }
         .crop-segment button.active { color: white; background: #2563eb; }
         .crop-progress-fill { width: 0; height: 100%; background: #3b82f6; transition: width 260ms ease; }
+        .crop-intro-preview { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid rgba(51,65,85,.72); border-radius: 6px; background: #020617; }
+        .crop-intro-preview video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+        .crop-intro-stage-layer { position: absolute; inset: 0; z-index: 20; width: 100%; height: 100%; object-fit: contain; background: #000; }
+        .crop-timeline { border-top: 1px solid rgba(51,65,85,.72); background: rgba(2,6,23,.72); }
+        .crop-timeline-track { position: relative; display: flex; height: 24px; overflow: hidden; border: 1px solid #1e293b; border-radius: 5px; background: #020617; }
+        .crop-timeline-segment { min-width: 18px; display: flex; align-items: center; padding: 0 7px; overflow: hidden; color: #cbd5e1; font-size: 9px; font-weight: 700; white-space: nowrap; }
+        .crop-timeline-intro { background: rgba(14,165,233,.3); border-right: 1px solid rgba(125,211,252,.4); }
+        .crop-timeline-main { background: rgba(79,70,229,.3); }
+        .crop-timeline-playhead { position: absolute; inset-block: 0; left: 0; width: 2px; background: #f8fafc; box-shadow: 0 0 8px rgba(248,250,252,.85); pointer-events: none; z-index: 3; }
         @keyframes crop-panel-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes crop-view-in { from { opacity: 0; transform: translateX(5px); } to { opacity: 1; transform: translateX(0); } }
         @keyframes crop-pop { 0% { opacity: 0; transform: scale(.96); } 100% { opacity: 1; transform: scale(1); } }
         @media (max-width: 1100px) {
             .crop-design-grid { grid-template-columns: 190px minmax(360px, 1fr); }
-            .crop-inspector { grid-column: 1 / -1; border-top: 1px solid rgba(51,65,85,.72); }
+            .crop-inspector { grid-column: 1 / -1; border-top: 1px solid rgba(51,65,85,.72); border-left: 0; }
         }
     </style>
 </head>
@@ -597,19 +606,33 @@
                     </div>
                 </div>
 
-                <!-- 导出设计：A/B 只是布局卡位，素材在队列页替换 -->
+                <!-- 导出设计：开头视频位于时间轴起点，A/B 只是布局卡位 -->
                 <div id="crop-view-design" class="crop-view hidden">
                     <div class="crop-design-grid">
                         <aside class="crop-side-pane border-r border-slate-800/70 p-3">
-                            <div class="flex items-center justify-between h-7 mb-2"><span class="text-[10px] font-bold text-slate-500 uppercase">视频卡位</span><span class="text-[9px] text-slate-600">最多 2 个</span></div>
-                            <div id="cropDesignSlotList" class="space-y-2"></div>
-                            <button id="cropAddSlotVideo" class="mt-3 w-full h-9 border border-dashed border-blue-500/40 rounded-md text-[10px] font-bold text-blue-400 hover:bg-blue-950/30 transition"><i class="fa-solid fa-plus mr-1.5"></i>添加新视频</button>
-                            <input id="cropDesignVideoInput" type="file" accept="video/*" class="hidden">
+                            <div class="flex items-center justify-between h-7 mb-2"><span class="text-[10px] font-bold text-slate-500 uppercase">添加开头</span><span class="text-[9px] text-slate-600">可选</span></div>
+                            <div id="cropIntroPreview" class="crop-intro-preview flex items-center justify-center text-center text-[10px] text-slate-600"><div><i class="fa-solid fa-forward-step text-lg mb-2 block"></i>尚未添加开头视频</div></div>
+                            <div class="mt-2 min-w-0"><div id="cropIntroName" class="text-[10px] text-slate-500 truncate">开头将拼接在成片最前方</div><div id="cropIntroDuration" class="mt-1 text-[9px] text-slate-700 font-mono">00:00.0</div></div>
+                            <button id="cropAddIntroVideo" type="button" class="mt-3 w-full h-9 border border-dashed border-sky-500/40 rounded-md text-[10px] font-bold text-sky-400 hover:bg-sky-950/30 transition"><i class="fa-solid fa-file-circle-plus mr-1.5"></i>导入开头视频</button>
+                            <button id="cropRemoveIntroVideo" type="button" class="hidden mt-2 w-full h-8 border border-slate-800 rounded-md text-[10px] text-slate-500 hover:text-red-400 hover:border-red-500/40 transition"><i class="fa-solid fa-trash-can mr-1.5"></i>移除开头</button>
+                            <input id="cropIntroVideoInput" type="file" accept="video/*" class="hidden">
+                            <div class="mt-4 pt-4 border-t border-slate-800/70 text-[9px] leading-relaxed text-slate-600">开头按原比例适配输出画面；导出时会先播放完整开头，再进入 A/B 卡位合成。</div>
                         </aside>
 
                         <main class="crop-stage-area min-w-0 border-r border-slate-800/70">
                             <div class="h-9 px-3 flex items-center justify-between border-b border-slate-800/60 bg-slate-950/25"><span class="text-[10px] font-bold text-slate-400"><i class="fa-solid fa-vector-square mr-1.5 text-blue-400"></i>布局画布</span><span id="cropDesignResolution" class="text-[10px] text-slate-500 font-mono">1920 × 1080</span></div>
-                            <div class="crop-stage-shell"><div id="cropDesignStage" class="crop-stage"><div class="crop-stage-bg"></div><div id="cropDesignEmpty" class="absolute inset-0 flex items-center justify-center text-center text-[11px] text-slate-600"><div><i class="fa-solid fa-clapperboard text-xl mb-2 block"></i>从左侧添加视频，建立 A 卡位</div></div></div></div>
+                            <div class="crop-stage-shell"><div id="cropDesignStage" class="crop-stage"><div class="crop-stage-bg"></div><div id="cropDesignEmpty" class="absolute inset-0 flex items-center justify-center text-center text-[11px] text-slate-600"><div><i class="fa-solid fa-clapperboard text-xl mb-2 block"></i>从右侧添加视频卡位</div></div></div></div>
+                            <div class="crop-timeline px-3 py-3">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <button id="cropTimelinePlayBtn" type="button" class="w-7 h-7 rounded border border-slate-700 bg-slate-900 text-slate-300 hover:text-white hover:border-blue-500/50 transition" title="播放时间轴"><i class="fa-solid fa-play text-[9px]"></i></button>
+                                    <div class="min-w-0 flex-1">
+                                        <div id="cropTimelineTrack" class="crop-timeline-track"><div id="cropTimelineIntroSegment" class="crop-timeline-segment crop-timeline-intro hidden">开头</div><div id="cropTimelineMainSegment" class="crop-timeline-segment crop-timeline-main flex-1">主布局</div><div id="cropTimelinePlayhead" class="crop-timeline-playhead"></div></div>
+                                        <input id="cropTimelineRange" type="range" min="0" max="10" step="0.05" value="0" class="w-full mt-2">
+                                    </div>
+                                    <span id="cropTimelineTime" class="w-24 text-right text-[9px] text-slate-500 font-mono">00:00.0 / 00:10.0</span>
+                                </div>
+                                <div class="flex items-center justify-between text-[9px] text-slate-700"><span>开头</span><span>主布局</span></div>
+                            </div>
                             <div class="px-3 py-3 border-t border-slate-800/70 bg-slate-950/35">
                                 <div class="flex flex-wrap items-end gap-2">
                                     <label class="w-28"><span class="text-[9px] text-slate-600 block mb-1">输出宽度</span><input id="cropOutputWidth" type="number" min="64" value="1920" class="crop-field font-mono"></label>
@@ -620,10 +643,15 @@
                             </div>
                         </main>
 
-                        <aside class="crop-inspector crop-side-pane p-3">
+                        <aside class="crop-inspector crop-side-pane border-l border-slate-800/70 p-3">
+                            <div class="flex items-center justify-between h-7 mb-2"><span class="text-[10px] font-bold text-slate-500 uppercase">视频卡位</span><span class="text-[9px] text-slate-600">最多 2 个</span></div>
+                            <div id="cropDesignSlotList" class="space-y-2"></div>
+                            <button id="cropAddSlotVideo" type="button" class="mt-3 w-full h-9 border border-dashed border-blue-500/40 rounded-md text-[10px] font-bold text-blue-400 hover:bg-blue-950/30 transition"><i class="fa-solid fa-plus mr-1.5"></i>添加新视频</button>
+                            <input id="cropDesignVideoInput" type="file" accept="video/*" class="hidden">
+                            <div class="mt-4 pt-4 border-t border-slate-800/70">
                             <div class="h-7 flex items-center justify-between mb-2"><span class="text-[10px] font-bold text-slate-500 uppercase">卡位参数</span><span id="cropActiveSlotBadge" class="px-1.5 py-0.5 rounded bg-blue-950 text-blue-400 text-[9px] font-bold">A</span></div>
                             <div id="cropInspectorFields" class="space-y-3"></div>
-                            <div class="mt-4 pt-4 border-t border-slate-800/70"><label class="text-[10px] text-slate-500 block mb-1.5">未覆盖区域</label><div id="cropDesignBgMode" class="crop-segment"><button type="button" data-value="blur" class="active">模糊放大</button><button type="button" data-value="black">纯黑</button></div></div>
+                            </div>
                             <div class="mt-3 text-[9px] leading-relaxed text-slate-600"><span class="text-slate-400">Shift</span> 等比调整；<span class="text-slate-400">Alt</span> 从鼠标最近的角开始裁剪。四个角点均可直接拖动。</div>
                         </aside>
                     </div>
@@ -4253,13 +4281,16 @@
         const cropSlotKeys = ['A', 'B'];
         const cropState = {
             activeView: 'queue', outputWidth: 1920, outputHeight: 1080,
-            designBackground: 'blur', queueBackground: 'blur', traversalMode: 'selected', namingMode: 'auto',
+            queueBackground: 'blur', traversalMode: 'selected', namingMode: 'auto',
             namePrefix: '', nameSuffix: '', queueName: '', schemeName: '', activeSlot: 'A', activeTemplateId: null,
             slots: { A: null, B: null }, templates: [], libraries: { A: [], B: [] },
-            selectedMedia: { A: null, B: null }, outputs: [], previewOutputId: null
+            selectedMedia: { A: null, B: null }, intro: null, outputs: [], previewOutputId: null,
+            timelineTime: 0, timelinePlaying: false
         };
         let cropImportTargetKey = null;
         let cropAutoSaveTimer = null;
+        let cropTimelineFrame = null;
+        let cropTimelineLastStamp = 0;
 
         function cropPathUrl(pathValue) {
             if (!pathValue) return '';
@@ -4268,7 +4299,7 @@
         }
 
         function cropVideoSource(file) {
-            return { name: file.name, path: file.path || '', url: URL.createObjectURL(file), size: file.size || 0 };
+            return { name: file.name, path: file.path || '', url: URL.createObjectURL(file), size: file.size || 0, duration: 0 };
         }
 
         function cropNewSlot(key, source) {
@@ -4276,22 +4307,131 @@
             return { key, x: isA ? 4 : 51, y: 5, width: isA ? 47 : 45, height: 90, scale: 1, rotation: 0, cropX: 0, cropY: 0, source };
         }
 
-        function cropCleanSource(source) { return source ? { name: source.name || '', path: source.path || '' } : null; }
+        function cropCleanSource(source) { return source ? { name: source.name || '', path: source.path || '', duration: Number(source.duration) || 0 } : null; }
         function cropCleanSlot(slot) { return slot ? { ...slot, source: cropCleanSource(slot.source) } : null; }
         function cropRestoreSource(source) { return source ? { ...source, url: cropPathUrl(source.path) } : null; }
         function cropRestoreSlot(slot) { return slot ? { ...slot, source: cropRestoreSource(slot.source) } : null; }
         function cropCleanLibraryItem(item) { return item ? { id: item.id, name: item.name || '', path: item.path || '', size: item.size || 0 } : null; }
         function cropRestoreLibraryItem(item) { return item ? { ...item, url: cropPathUrl(item.path) } : null; }
 
+        function cropFormatTimelineTime(seconds) {
+            const safe = Math.max(0, Number(seconds) || 0);
+            const minutes = Math.floor(safe / 60).toString().padStart(2, '0');
+            const rest = (safe % 60).toFixed(1).padStart(4, '0');
+            return `${minutes}:${rest}`;
+        }
+
+        function cropReadSourceDuration(source, onReady = null) {
+            if (!source?.url) return;
+            const probe = document.createElement('video');
+            probe.preload = 'metadata';
+            probe.onloadedmetadata = () => {
+                source.duration = Number.isFinite(probe.duration) ? probe.duration : 0;
+                probe.removeAttribute('src'); probe.load();
+                if (onReady) onReady(source.duration);
+            };
+            probe.onerror = () => { probe.removeAttribute('src'); probe.load(); if (onReady) onReady(0); };
+            probe.src = source.url;
+        }
+
+        function cropTimelineDurations() {
+            const intro = Math.max(0, Number(cropState.intro?.duration) || 0);
+            const mainSource = cropSlotKeys.map(key => cropState.slots[key]?.source).find(Boolean);
+            const main = Math.max(0, Number(mainSource?.duration) || (mainSource ? 10 : 0));
+            return { intro, main, total: intro + main };
+        }
+
+        function cropRenderIntro() {
+            const preview = document.getElementById('cropIntroPreview');
+            const remove = document.getElementById('cropRemoveIntroVideo');
+            const source = cropState.intro;
+            if (!source) {
+                preview.innerHTML = '<div><i class="fa-solid fa-forward-step text-lg mb-2 block"></i>尚未添加开头视频</div>';
+                document.getElementById('cropIntroName').textContent = '开头将拼接在成片最前方';
+                document.getElementById('cropIntroDuration').textContent = '00:00.0';
+                remove.classList.add('hidden');
+            } else {
+                preview.innerHTML = `<video src="${source.url}" muted playsinline preload="metadata"></video>`;
+                document.getElementById('cropIntroName').textContent = source.name || '开头视频';
+                document.getElementById('cropIntroDuration').textContent = cropFormatTimelineTime(source.duration);
+                remove.classList.remove('hidden');
+            }
+            cropRenderTimeline();
+        }
+
+        function cropRenderTimeline() {
+            const { intro, main, total } = cropTimelineDurations();
+            const range = document.getElementById('cropTimelineRange');
+            const introSegment = document.getElementById('cropTimelineIntroSegment');
+            const mainSegment = document.getElementById('cropTimelineMainSegment');
+            const playhead = document.getElementById('cropTimelinePlayhead');
+            const playButton = document.getElementById('cropTimelinePlayBtn');
+            const safeTotal = Math.max(total, 0.1);
+            cropState.timelineTime = Math.min(cropState.timelineTime, total || 0);
+            range.max = safeTotal; range.value = cropState.timelineTime;
+            introSegment.classList.toggle('hidden', !cropState.intro);
+            introSegment.style.flexGrow = String(Math.max(intro, cropState.intro ? 0.5 : 0));
+            introSegment.textContent = `开头 ${cropFormatTimelineTime(intro)}`;
+            mainSegment.style.flexGrow = String(Math.max(main, 0.5));
+            mainSegment.textContent = `主布局 ${cropFormatTimelineTime(main)}`;
+            playhead.style.left = `${total > 0 ? cropState.timelineTime / total * 100 : 0}%`;
+            document.getElementById('cropTimelineTime').textContent = `${cropFormatTimelineTime(cropState.timelineTime)} / ${cropFormatTimelineTime(total)}`;
+            playButton.disabled = total <= 0;
+            playButton.classList.toggle('opacity-40', total <= 0);
+            playButton.innerHTML = `<i class="fa-solid ${cropState.timelinePlaying ? 'fa-pause' : 'fa-play'} text-[9px]"></i>`;
+        }
+
+        function cropSeekTimeline(value) {
+            const { intro, total } = cropTimelineDurations();
+            cropState.timelineTime = Math.max(0, Math.min(Number(value) || 0, total));
+            const introVisible = !!cropState.intro && cropState.timelineTime < intro;
+            const introTime = Math.min(cropState.timelineTime, Math.max(0, intro - 0.05));
+            document.querySelectorAll('#cropIntroPreview video, #cropDesignStage .crop-intro-stage-layer').forEach(video => {
+                video.classList.toggle('hidden', !introVisible && video.classList.contains('crop-intro-stage-layer'));
+                video.pause();
+                if (introVisible && Number.isFinite(video.duration)) video.currentTime = Math.min(introTime, Math.max(0, video.duration - 0.05));
+            });
+            const mainTime = Math.max(0, cropState.timelineTime - intro);
+            document.querySelectorAll('#cropDesignStage .crop-slot-layer video, #cropDesignStage .crop-stage-bg video').forEach(video => {
+                video.pause();
+                if (!introVisible && Number.isFinite(video.duration)) video.currentTime = Math.min(mainTime, Math.max(0, video.duration - 0.05));
+            });
+            document.querySelectorAll('#cropDesignStage .crop-slot-layer').forEach(layer => layer.classList.toggle('opacity-30', introVisible));
+            cropRenderTimeline();
+        }
+
+        function cropSetTimelinePlaying(playing) {
+            cropState.timelinePlaying = !!playing;
+            if (cropTimelineFrame) cancelAnimationFrame(cropTimelineFrame);
+            cropTimelineFrame = null;
+            cropTimelineLastStamp = performance.now();
+            const tick = stamp => {
+                if (!cropState.timelinePlaying) return;
+                const { total } = cropTimelineDurations();
+                const next = cropState.timelineTime + Math.max(0, stamp - cropTimelineLastStamp) / 1000;
+                cropTimelineLastStamp = stamp;
+                if (next >= total) {
+                    cropState.timelinePlaying = false;
+                    cropSeekTimeline(total);
+                    return;
+                }
+                cropSeekTimeline(next);
+                cropTimelineFrame = requestAnimationFrame(tick);
+            };
+            if (cropState.timelinePlaying) cropTimelineFrame = requestAnimationFrame(tick);
+            cropRenderTimeline();
+        }
+
         function getCropConfigData() {
             return {
-                version: 2,
+                version: 3,
                 outputWidth: cropState.outputWidth, outputHeight: cropState.outputHeight,
-                designBackground: cropState.designBackground, queueBackground: cropState.queueBackground,
+                queueBackground: cropState.queueBackground,
                 traversalMode: cropState.traversalMode, namingMode: cropState.namingMode,
                 namePrefix: cropState.namePrefix, nameSuffix: cropState.nameSuffix, queueName: cropState.queueName,
                 schemeName: document.getElementById('cropSchemeName')?.value || cropState.schemeName,
                 activeSlot: cropState.activeSlot, activeTemplateId: cropState.activeTemplateId,
+                intro: cropCleanSource(cropState.intro),
                 slots: Object.fromEntries(cropSlotKeys.map(key => [key, cropCleanSlot(cropState.slots[key])])),
                 templates: cropState.templates.map(template => ({ ...template, slots: Object.fromEntries(cropSlotKeys.map(key => [key, cropCleanSlot(template.slots[key])])) })),
                 libraries: Object.fromEntries(cropSlotKeys.map(key => [key, cropState.libraries[key].map(cropCleanLibraryItem)])),
@@ -4322,13 +4462,15 @@
             if (!data) return;
             cropState.outputWidth = Number(data.outputWidth) || 1920;
             cropState.outputHeight = Number(data.outputHeight) || 1080;
-            cropState.designBackground = data.designBackground === 'black' ? 'black' : 'blur';
-            cropState.queueBackground = data.queueBackground === 'black' ? 'black' : 'blur';
+            cropState.queueBackground = (data.queueBackground || data.designBackground) === 'black' ? 'black' : 'blur';
             cropState.traversalMode = data.traversalMode === 'traverse' ? 'traverse' : 'selected';
             cropState.namingMode = ['auto', 'custom', 'none'].includes(data.namingMode) ? data.namingMode : 'auto';
             cropState.namePrefix = data.namePrefix || ''; cropState.nameSuffix = data.nameSuffix || '';
             cropState.schemeName = data.schemeName || data.templateDraftName || data.queueName || '';
             cropState.queueName = data.queueName || cropState.schemeName;
+            cropState.intro = cropRestoreSource(data.intro);
+            cropState.timelineTime = 0;
+            cropState.timelinePlaying = false;
             cropState.activeSlot = cropSlotKeys.includes(data.activeSlot) ? data.activeSlot : 'A';
             cropSlotKeys.forEach(key => cropState.slots[key] = cropRestoreSlot(data.slots?.[key]));
             cropState.templates = Array.isArray(data.templates) ? data.templates.slice(0, 5).map(template => ({ ...template, slots: Object.fromEntries(cropSlotKeys.map(key => [key, cropRestoreSlot(template.slots?.[key])])) })) : [];
@@ -4351,6 +4493,7 @@
 
         function cropSetView(view) {
             cropState.activeView = view;
+            if (view !== 'design') cropSetTimelinePlaying(false);
             document.querySelectorAll('.crop-subtab').forEach(btn => btn.classList.toggle('active', btn.dataset.cropView === view));
             document.querySelectorAll('[id^="crop-view-"]').forEach(panel => panel.classList.toggle('hidden', panel.id !== `crop-view-${view}`));
             requestAnimationFrame(() => { cropFitStages(); cropRenderDesignStage(); cropRenderQueueStage(); });
@@ -4383,10 +4526,11 @@
             cropApplyLayerStyle(layer, slot);
             if (source?.url) {
                 const video = document.createElement('video');
-                video.src = source.url; video.muted = true; video.loop = true; video.autoplay = true; video.playsInline = true;
+                video.src = source.url; video.muted = true; video.loop = !editable; video.autoplay = !editable; video.playsInline = true;
                 video.style.transform = `scale(${slot.scale || 1})`;
                 video.style.objectPosition = `${50 + (slot.cropX || 0)}% ${50 + (slot.cropY || 0)}%`;
-                layer.appendChild(video); video.play().catch(() => {});
+                layer.appendChild(video);
+                if (!editable) video.play().catch(() => {});
             }
             const badge = document.createElement('span'); badge.className = 'crop-slot-badge'; badge.textContent = slot.key; layer.appendChild(badge);
             if (editable) {
@@ -4453,13 +4597,19 @@
 
         function cropRenderDesignStage() {
             const stage = document.getElementById('cropDesignStage'); if (!stage) return;
-            stage.querySelectorAll('.crop-slot-layer').forEach(layer => layer.remove());
+            stage.querySelectorAll('.crop-slot-layer, .crop-intro-stage-layer').forEach(layer => layer.remove());
             const first = cropSlotKeys.map(key => cropState.slots[key]?.source).find(Boolean);
-            cropSetStageBackground(stage, cropState.designBackground, first);
+            cropSetStageBackground(stage, cropState.queueBackground, first);
             const hasSlots = cropSlotKeys.some(key => cropState.slots[key]);
             document.getElementById('cropDesignEmpty').classList.toggle('hidden', hasSlots);
             cropSlotKeys.forEach(key => { const slot = cropState.slots[key]; if (slot) stage.appendChild(cropCreateLayer(slot, slot.source, true)); });
+            if (cropState.intro?.url) {
+                const intro = document.createElement('video');
+                intro.className = 'crop-intro-stage-layer'; intro.src = cropState.intro.url; intro.muted = true; intro.playsInline = true; intro.preload = 'metadata';
+                stage.appendChild(intro);
+            }
             document.getElementById('cropDesignResolution').textContent = `${cropState.outputWidth} × ${cropState.outputHeight}`;
+            cropSeekTimeline(cropState.timelineTime);
         }
 
         function cropActiveTemplate() { return cropState.templates.find(template => template.id === cropState.activeTemplateId) || null; }
@@ -4517,7 +4667,7 @@
 
         function cropTemplateMarkup(template, index, active) {
             const slotCount = cropSlotKeys.filter(key => template.slots[key]).length;
-            return `<div class="crop-template ${active ? 'active' : ''}" data-template-id="${template.id}"><div class="flex items-center justify-between"><span class="text-[10px] font-bold text-slate-300 truncate">${index + 1}. ${template.name}</span><button data-remove-template="${template.id}" class="text-slate-600 hover:text-red-400"><i class="fa-solid fa-xmark"></i></button></div><div class="mt-2 flex items-center gap-2 text-[9px] text-slate-600"><span>${template.outputWidth}×${template.outputHeight}</span><span>${slotCount} 卡位</span><span>${template.background === 'black' ? '黑底' : '模糊'}</span></div></div>`;
+            return `<div class="crop-template ${active ? 'active' : ''}" data-template-id="${template.id}"><div class="flex items-center justify-between"><span class="text-[10px] font-bold text-slate-300 truncate">${index + 1}. ${template.name}</span><button data-remove-template="${template.id}" class="text-slate-600 hover:text-red-400"><i class="fa-solid fa-xmark"></i></button></div><div class="mt-2 flex items-center gap-2 text-[9px] text-slate-600"><span>${template.outputWidth}×${template.outputHeight}</span><span>${slotCount} 卡位</span></div></div>`;
         }
 
         function cropRenderTemplates() {
@@ -4569,14 +4719,14 @@
             const strip = document.getElementById('cropOutputStrip');
             document.getElementById('cropCombinationCount').textContent = `${cropState.outputs.length} 个组合`;
             if (!cropState.outputs.length) { strip.innerHTML = '<div class="text-[11px] text-slate-600 py-4">选择模板并补齐对应素材库后生成队列。</div>'; return; }
-            strip.innerHTML = cropState.outputs.map((output, index) => `<button data-output-id="${output.id}" class="crop-output-card ${output.selected ? 'selected' : ''} text-left"><span class="flex items-center justify-between"><span class="text-[9px] font-bold text-slate-400">#${String(index + 1).padStart(2, '0')}</span><i class="fa-solid ${output.selected ? 'fa-circle-check text-emerald-400' : 'fa-circle text-slate-700'} text-[10px]"></i></span><span class="block mt-2 text-[9px] text-slate-500 truncate">${output.fileName}</span></button>`).join('');
+            strip.innerHTML = cropState.outputs.map((output, index) => `<button data-output-id="${output.id}" class="crop-output-card ${output.selected ? 'selected' : ''} text-left"><span class="flex items-center justify-between"><span class="text-[9px] font-bold text-slate-400">#${String(index + 1).padStart(2, '0')}</span><span class="flex items-center gap-1.5">${cropState.intro ? '<span class="text-[8px] text-sky-400"><i class="fa-solid fa-forward-step mr-1"></i>含开头</span>' : ''}<i class="fa-solid ${output.selected ? 'fa-circle-check text-emerald-400' : 'fa-circle text-slate-700'} text-[10px]"></i></span></span><span class="block mt-2 text-[9px] text-slate-500 truncate">${output.fileName}</span></button>`).join('');
             strip.querySelectorAll('[data-output-id]').forEach(button => button.onclick = () => { const output = cropState.outputs.find(x => x.id === button.dataset.outputId); output.selected = !output.selected; cropState.previewOutputId = output.id; cropRenderOutputs(); cropRenderQueueStage(output); });
         }
 
         function cropSetSegment(containerId, value) { document.querySelectorAll(`#${containerId} button`).forEach(button => button.classList.toggle('active', button.dataset.value === value)); }
         function cropRenderAll() {
-            cropFitStages(); cropRenderSlotList(); cropRenderInspector(); cropRenderDesignStage(); cropRenderTemplates(); cropRenderLibrary('A'); cropRenderLibrary('B');
-            cropSetSegment('cropDesignBgMode', cropState.designBackground); cropSetSegment('cropQueueBgMode', cropState.queueBackground); cropSetSegment('cropTraversalMode', cropState.traversalMode); cropSetSegment('cropNamingMode', cropState.namingMode);
+            cropFitStages(); cropRenderSlotList(); cropRenderInspector(); cropRenderIntro(); cropRenderDesignStage(); cropRenderTemplates(); cropRenderLibrary('A'); cropRenderLibrary('B');
+            cropSetSegment('cropQueueBgMode', cropState.queueBackground); cropSetSegment('cropTraversalMode', cropState.traversalMode); cropSetSegment('cropNamingMode', cropState.namingMode);
             document.getElementById('cropNamingCustom').classList.toggle('hidden', cropState.namingMode !== 'custom'); cropGenerateOutputs(); cropRenderQueueStage();
         }
 
@@ -4585,7 +4735,7 @@
             if (!cropSlotKeys.some(key => cropState.slots[key])) { showToast('请先添加至少一个视频卡位', 'error'); return false; }
             const schemeName = document.getElementById('cropSchemeName').value.trim() || '裁剪方案';
             const name = `${schemeName} · 模板 ${cropState.templates.length + 1}`;
-            const template = { id: `tpl-${Date.now()}`, name, outputWidth: cropState.outputWidth, outputHeight: cropState.outputHeight, background: cropState.designBackground, slots: Object.fromEntries(cropSlotKeys.map(key => [key, cropState.slots[key] ? { ...cropState.slots[key], source: { ...cropState.slots[key].source } } : null])) };
+            const template = { id: `tpl-${Date.now()}`, name, outputWidth: cropState.outputWidth, outputHeight: cropState.outputHeight, slots: Object.fromEntries(cropSlotKeys.map(key => [key, cropState.slots[key] ? { ...cropState.slots[key], source: { ...cropState.slots[key].source } } : null])) };
             cropState.templates.push(template); cropState.activeTemplateId = template.id; cropRenderTemplates(); cropGenerateOutputs(); cropPersistSoon();
             if (showNotice) showToast(`已添加到方案：${name}`);
             return true;
@@ -4659,6 +4809,27 @@
         document.getElementById('cropLoadSchemeBtn').onclick = cropLoadSchemeFile;
         document.getElementById('cropSaveSchemeBtn').onclick = cropSaveSchemeFile;
         document.getElementById('cropAlignTimeBtn').onclick = cropAlignPreviewTime;
+        document.getElementById('cropAddIntroVideo').onclick = () => document.getElementById('cropIntroVideoInput').click();
+        document.getElementById('cropIntroVideoInput').onchange = event => {
+            const file = event.target.files[0]; if (!file) return;
+            if (cropState.intro?.url?.startsWith('blob:')) URL.revokeObjectURL(cropState.intro.url);
+            cropState.intro = cropVideoSource(file);
+            cropState.timelineTime = 0;
+            cropRenderIntro(); cropRenderDesignStage(); cropRenderOutputs(); cropPersistSoon();
+            cropReadSourceDuration(cropState.intro, () => { cropRenderIntro(); cropRenderDesignStage(); cropPersistSoon(); });
+            event.target.value = '';
+        };
+        document.getElementById('cropRemoveIntroVideo').onclick = () => {
+            if (cropState.intro?.url?.startsWith('blob:')) URL.revokeObjectURL(cropState.intro.url);
+            cropState.intro = null; cropState.timelineTime = 0; cropSetTimelinePlaying(false);
+            cropRenderIntro(); cropRenderDesignStage(); cropRenderOutputs(); cropPersistSoon();
+        };
+        document.getElementById('cropTimelinePlayBtn').onclick = () => {
+            const { total } = cropTimelineDurations();
+            if (cropState.timelineTime >= total) cropSeekTimeline(0);
+            cropSetTimelinePlaying(!cropState.timelinePlaying);
+        };
+        document.getElementById('cropTimelineRange').oninput = event => { cropSetTimelinePlaying(false); cropSeekTimeline(event.target.value); };
         document.getElementById('cropAddSlotVideo').onclick = () => {
             cropImportTargetKey = !cropState.slots.A ? 'A' : !cropState.slots.B ? 'B' : cropState.activeSlot;
             document.getElementById('cropDesignVideoInput').click();
@@ -4667,9 +4838,11 @@
             const file = event.target.files[0]; if (!file) return;
             const key = cropImportTargetKey || (!cropState.slots.A ? 'A' : !cropState.slots.B ? 'B' : cropState.activeSlot);
             cropState.activeSlot = key;
-            if (cropState.slots[key]) cropState.slots[key].source = cropVideoSource(file);
-            else cropState.slots[key] = cropNewSlot(key, cropVideoSource(file));
+            const source = cropVideoSource(file);
+            if (cropState.slots[key]) cropState.slots[key].source = source;
+            else cropState.slots[key] = cropNewSlot(key, source);
             cropImportTargetKey = null; event.target.value = ''; cropRenderAll(); cropPersistSoon();
+            cropReadSourceDuration(source, () => { cropRenderDesignStage(); cropRenderTimeline(); cropPersistSoon(); });
         };
         document.getElementById('cropApplyResolution').onclick = () => {
             cropState.outputWidth = Math.max(64, Number(document.getElementById('cropOutputWidth').value) || 1920);
@@ -4684,8 +4857,7 @@
                 event.preventDefault(); onChange(button.dataset.value); cropPersistSoon();
             });
         }
-        cropBindSegment('cropDesignBgMode', value => { cropState.designBackground = value; cropSetSegment('cropDesignBgMode', value); cropRenderDesignStage(); });
-        cropBindSegment('cropQueueBgMode', value => { cropState.queueBackground = value; cropSetSegment('cropQueueBgMode', value); cropRenderQueueStage(); });
+        cropBindSegment('cropQueueBgMode', value => { cropState.queueBackground = value; cropSetSegment('cropQueueBgMode', value); cropRenderDesignStage(); cropRenderQueueStage(); });
         cropBindSegment('cropTraversalMode', value => { cropState.traversalMode = value; cropSetSegment('cropTraversalMode', value); cropGenerateOutputs(); });
         cropBindSegment('cropNamingMode', value => { cropState.namingMode = value; cropSetSegment('cropNamingMode', value); document.getElementById('cropNamingCustom').classList.toggle('hidden', value !== 'custom'); cropGenerateOutputs(); });
         document.getElementById('cropNamePrefix').oninput = event => { cropState.namePrefix = event.target.value; cropGenerateOutputs(); cropPersistSoon(); };
@@ -4752,6 +4924,7 @@
                         height: template.outputHeight,
                         background: cropState.queueBackground,
                         blurLevel: 25,
+                        introPath: cropState.intro?.path || '',
                         slots
                     });
                     completed++;

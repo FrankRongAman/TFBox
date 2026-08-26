@@ -21,6 +21,18 @@ const ffmpegPath = app.isPackaged
   : path.join(__dirname, 'ffmpeg.exe')
 ffmpeg.setFfmpegPath(ffmpegPath)
 
+function inspectMediaWithFfmpeg(inputPath) {
+  return new Promise((resolve, reject) => {
+    execFile(ffmpegPath, ['-hide_banner', '-i', inputPath], { windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
+      const output = `${stdout || ''}\n${stderr || ''}`
+      const match = output.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/)
+      if (!match) return reject(new Error(`无法读取视频时长：${path.basename(inputPath)}`))
+      const duration = Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3])
+      resolve({ duration, hasAudio: /Stream #.*Audio:/i.test(output) })
+    })
+  })
+}
+
 let mainWindow
 let currentFFmpeg = null
 let isQuitting = false
@@ -441,10 +453,12 @@ ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
   const outputDir = String(task?.outputDir || '')
   const fileName = path.basename(String(task?.fileName || 'crop-output.mp4'))
   const slots = Array.isArray(task?.slots) ? task.slots.slice(0, 2) : []
+  const introPath = String(task?.introPath || '')
 
   if (!outputDir) throw new Error('裁剪导出目录不能为空')
   if (fileName !== String(task?.fileName || '')) throw new Error('裁剪输出文件名无效')
   if (!slots.length) throw new Error('至少需要一个裁剪卡位')
+  if (introPath && !fs.existsSync(introPath)) throw new Error('找不到开头视频文件')
 
   const normalizedSlots = slots.map((slot, index) => {
     const inputPath = String(slot?.inputPath || '')
@@ -470,10 +484,14 @@ ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
 
   if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir, { recursive: true })
   const savePath = path.join(outputDir, fileName)
+  const mediaInfo = introPath
+    ? await Promise.all([inspectMediaWithFfmpeg(normalizedSlots[0].inputPath), inspectMediaWithFfmpeg(introPath)])
+    : null
 
   return new Promise((resolve, reject) => {
     const cmd = ffmpeg()
     normalizedSlots.forEach(slot => cmd.input(slot.inputPath))
+    if (introPath) cmd.input(introPath)
 
     const filters = []
     const firstSlot = normalizedSlots[0]
@@ -515,12 +533,37 @@ ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
       canvasRef = `[${nextCanvas}]`
     })
 
-    filters.push(`${canvasRef}format=yuv420p[video]`)
+    if (introPath) {
+      const introInputIndex = normalizedSlots.length
+      const mainDuration = Math.max(0.1, Number(mediaInfo[0].duration) || 0.1)
+      const introDuration = Math.max(0.1, Number(mediaInfo[1].duration) || 0.1)
+      const mainDurationText = mainDuration.toFixed(3)
+      const introDurationText = introDuration.toFixed(3)
+
+      filters.push(`${canvasRef}fps=30,setsar=1,format=yuv420p,trim=duration=${mainDurationText},setpts=PTS-STARTPTS[mainVideo]`)
+      filters.push(`[${introInputIndex}:v]scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:black,fps=30,setsar=1,format=yuv420p,trim=duration=${introDurationText},setpts=PTS-STARTPTS[introVideo]`)
+
+      if (mediaInfo[0].hasAudio) {
+        filters.push(`[0:a]aresample=48000,apad,atrim=duration=${mainDurationText},asetpts=PTS-STARTPTS[mainAudio]`)
+      } else {
+        filters.push(`anullsrc=r=48000:cl=stereo,atrim=duration=${mainDurationText},asetpts=PTS-STARTPTS[mainAudio]`)
+      }
+      if (mediaInfo[1].hasAudio) {
+        filters.push(`[${introInputIndex}:a]aresample=48000,apad,atrim=duration=${introDurationText},asetpts=PTS-STARTPTS[introAudio]`)
+      } else {
+        filters.push(`anullsrc=r=48000:cl=stereo,atrim=duration=${introDurationText},asetpts=PTS-STARTPTS[introAudio]`)
+      }
+      filters.push('[introVideo][introAudio][mainVideo][mainAudio]concat=n=2:v=1:a=1[video][audio]')
+    } else {
+      filters.push(`${canvasRef}format=yuv420p[video]`)
+    }
     cmd.complexFilter(filters)
       .outputOptions([
         '-map', '[video]',
-        '-map', '0:a?',
+        '-map', introPath ? '[audio]' : '0:a?',
         '-c:v', 'libx264',
+        '-c:a', 'aac',
+        '-b:a', '192k',
         '-preset', 'medium',
         '-pix_fmt', 'yuv420p',
         '-shortest'
