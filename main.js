@@ -322,7 +322,7 @@ ipcMain.handle('write-tab-config', async (event, tab, data) => {
   }
 });
 
-// 自由裁剪导出方案：独立 JSON 文件，保存到“文档/TFBOX_Config/crop-schemes”。
+// 多版导出方案：独立 JSON 文件，保存到“文档/TFBOX_Config/crop-schemes”。
 ipcMain.handle('save-crop-scheme', async (event, payload) => {
   try {
     const rawName = String(payload?.name || '').trim()
@@ -350,7 +350,7 @@ ipcMain.handle('load-crop-scheme', async () => {
   try {
     fs.mkdirSync(CROP_SCHEME_DIR, { recursive: true })
     const result = await dialog.showOpenDialog({
-      title: '读取自由裁剪方案',
+      title: '读取多版导出方案',
       defaultPath: CROP_SCHEME_DIR,
       properties: ['openFile'],
       filters: [{ name: 'TFBox 裁剪方案', extensions: ['json'] }]
@@ -433,7 +433,7 @@ ipcMain.handle('ffmpeg-watermark-convert', async (event, task) => {
 });
 
 // ==============================================
-//  自由裁剪/多卡位合成（FFmpeg）
+//  多版导出/多卡位合成（FFmpeg）
 // ==============================================
 ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
   const width = Math.max(64, Math.min(7680, Math.round(Number(task?.width) || 1920)))

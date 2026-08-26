@@ -32,7 +32,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   loadCropScheme: () => ipcRenderer.invoke('load-crop-scheme'),
   // 水印视频导出
   convertWatermarkVideo: (task) => ipcRenderer.invoke('ffmpeg-watermark-convert', task),
-  // 自由裁剪/多卡位视频导出
+  // 多版导出/多卡位视频导出
   convertCropVideo: (task) => ipcRenderer.invoke('ffmpeg-crop-convert', task),
   // 金手指：恢复系统鼠标 (Shift+F5)
   onRestoreCursor: (callback) => ipcRenderer.on('restore-cursor', () => callback()),

@@ -149,7 +149,7 @@
             box-shadow: 0 0 25px rgba(99, 102, 241, 0.7);
         }
 
-        /* 自由裁剪：紧凑型桌面工作台 */
+        /* 多版导出：紧凑型桌面工作台 */
         .crop-workbench {
             border: 1px solid rgba(51, 65, 85, 0.72);
             background: rgba(10, 15, 27, 0.88);
@@ -301,7 +301,7 @@
         <!-- 选项卡导航 -->
         <div class="flex gap-2 mb-6" style="-webkit-app-region: no-drag;">
             <button class="tab-btn active px-6 py-2.5 rounded-xl text-sm font-bold text-slate-300" data-tab="export">⚙️ 三版导出</button>
-            <button class="tab-btn px-6 py-2.5 rounded-xl text-sm font-bold text-slate-400" data-tab="crop"><i class="fa-solid fa-crop-simple mr-1.5"></i>自由裁剪</button>
+            <button class="tab-btn px-6 py-2.5 rounded-xl text-sm font-bold text-slate-400" data-tab="crop"><i class="fa-solid fa-crop-simple mr-1.5"></i>多版导出</button>
             <button class="tab-btn px-6 py-2.5 rounded-xl text-sm font-bold text-slate-400" data-tab="watermark">🎨 智能水印</button>
             <button class="tab-btn px-6 py-2.5 rounded-xl text-sm font-bold text-slate-400 hidden" data-tab="cursor">🖱️ 金手指</button>
         </div>
@@ -528,7 +528,7 @@
         </div>
 
         <!-- ================= 面板 2：智能水印面板 ================= -->
-        <!-- ================= 面板 2：自由裁剪 ================= -->
+        <!-- ================= 面板 2：多版导出 ================= -->
         <div id="panel-crop" class="panel">
             <div class="crop-workbench">
                 <div class="h-11 flex items-center justify-between border-b border-slate-800/80 px-3 bg-slate-950/45">
@@ -1409,7 +1409,7 @@
             if (tab === 'crop') localStorage.setItem('tfbox_crop_config_v1', JSON.stringify(data));
             const status = document.getElementById('topSaveConfigStatus');
             if (status) {
-                status.innerText = '已保存 ' + (tab === 'export' ? '三版导出' : tab === 'crop' ? '自由裁剪' : tab === 'watermark' ? '智能水印' : '金手指');
+                status.innerText = '已保存 ' + (tab === 'export' ? '三版导出' : tab === 'crop' ? '多版导出' : tab === 'watermark' ? '智能水印' : '金手指');
                 status.classList.remove('hidden');
                 setTimeout(() => status.classList.add('hidden'), 2200);
             }
@@ -4248,7 +4248,7 @@
         });
         
         // ==========================================
-        //         自由裁剪 HTML 交互原型
+        //         多版导出 HTML 交互原型
         // ==========================================
         const cropSlotKeys = ['A', 'B'];
         const cropState = {
@@ -4700,7 +4700,7 @@
         document.getElementById('cropRenderSelected').onclick = async () => {
             const selected = cropState.outputs.filter(output => output.selected);
             if (!selected.length) return showToast('请先选择预渲染项目', 'error');
-            if (!window.electronAPI?.convertCropVideo) return showToast('当前运行环境未提供自由裁剪导出接口', 'error');
+            if (!window.electronAPI?.convertCropVideo) return showToast('当前运行环境未提供多版导出接口', 'error');
 
             const outputDir = document.getElementById('outputPathInput').value.trim();
             if (!outputDir) return showToast('请先在顶部标题栏中设置导出路径', 'error');
@@ -4759,7 +4759,7 @@
                     fill.style.width = `${value}%`;
                     percent.textContent = `${value}%`;
                 } catch (error) {
-                    console.error('自由裁剪导出失败:', error);
+                    console.error('多版导出失败:', error);
                     showToast(`导出失败：${fileName}`, 'error');
                 }
             }
@@ -4767,7 +4767,7 @@
             fill.style.width = '100%';
             percent.textContent = '100%';
             label.textContent = `✅ 已完成 ${completed}/${selected.length}`;
-            showToast(completed === selected.length ? '自由裁剪视频已全部导出' : '自由裁剪导出已完成，但有项目失败', completed === selected.length ? 'success' : 'error');
+            showToast(completed === selected.length ? '多版导出视频已全部导出' : '多版导出已完成，但有项目失败', completed === selected.length ? 'success' : 'error');
         };
         window.addEventListener('resize', cropFitStages);
         cropRenderAll();
