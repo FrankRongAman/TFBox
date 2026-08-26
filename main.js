@@ -470,6 +470,7 @@ ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
     }
 
     return {
+      key: slot?.key === 'B' ? 'B' : (slot?.key === 'A' ? 'A' : (index === 1 ? 'B' : 'A')),
       inputPath,
       x: number(slot.x, 0, -100, 100),
       y: number(slot.y, 0, -100, 100),
@@ -478,15 +479,26 @@ ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
       scale: number(slot.scale, 1, 0.25, 5),
       rotation: number(slot.rotation, 0, -360, 360),
       cropX: number(slot.cropX, 0, -50, 50),
-      cropY: number(slot.cropY, 0, -50, 50)
+      cropY: number(slot.cropY, 0, -50, 50),
+      opacity: number(slot.opacity, 100, 0, 100),
+      maskEnabled: Boolean(slot.maskEnabled),
+      maskShape: slot.maskShape === 'ellipse' ? 'ellipse' : 'rect',
+      maskFeather: number(slot.maskFeather, 0, 0, 200),
+      maskExpansion: number(slot.maskExpansion, 0, -200, 200),
+      maskInverted: Boolean(slot.maskInverted),
+      audioLevel: number(slot.audioLevel, 100, 0, 200)
     }
   })
 
   if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir, { recursive: true })
   const savePath = path.join(outputDir, fileName)
-  const mediaInfo = introPath
-    ? await Promise.all([inspectMediaWithFfmpeg(normalizedSlots[0].inputPath), inspectMediaWithFfmpeg(introPath)])
-    : null
+  const mediaInfo = await Promise.all(normalizedSlots.map(slot => inspectMediaWithFfmpeg(slot.inputPath)))
+  const introInfo = introPath ? await inspectMediaWithFfmpeg(introPath) : null
+  const requestedReference = task?.durationReference === 'B' ? 'B' : 'A'
+  const referenceIndex = Math.max(0, normalizedSlots.findIndex(slot => slot.key === requestedReference))
+  const referenceInfo = mediaInfo[referenceIndex] || mediaInfo[0]
+  const mainDuration = Math.max(0.1, Number(referenceInfo.duration) || 0.1)
+  const mainDurationText = mainDuration.toFixed(3)
 
   return new Promise((resolve, reject) => {
     const cmd = ffmpeg()
@@ -494,16 +506,14 @@ ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
     if (introPath) cmd.input(introPath)
 
     const filters = []
-    const firstSlot = normalizedSlots[0]
-    const firstInput = '[0:v]'
     let canvasRef = '[canvas]'
 
     if (task?.background === 'black') {
       filters.push(`color=c=black:s=${width}x${height}:r=30[canvas]`)
     } else {
-      // split keeps the first source available both as the blurred background and
-      // as the first foreground slot.
-      filters.push(`[0:v]split=2[bgraw][slot0raw]`)
+      // Keep the selected duration-reference source available for both the
+      // blurred background and its foreground card.
+      filters.push(`[${referenceIndex}:v]split=2[bgraw][slotRefRaw]`)
       const blurRadius = Math.max(1, Math.min(40, Number(task?.blurLevel) / 5 || 5))
       filters.push(`[bgraw]scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},boxblur=${blurRadius}:5[canvas]`)
     }
@@ -513,12 +523,33 @@ ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
       const slotHeight = Math.max(4, Math.round(height * slot.height / 100))
       const slotX = Math.round(width * slot.x / 100)
       const slotY = Math.round(height * slot.y / 100)
-      const sourceRef = index === 0 && task?.background !== 'black' ? '[slot0raw]' : `[${index}:v]`
+      const sourceRef = index === referenceIndex && task?.background !== 'black' ? '[slotRefRaw]' : `[${index}:v]`
       const scale = Number(slot.scale.toFixed(3))
       const cropLabel = `cropSlot${index}`
       const scaledWidth = `trunc(iw*${scale}/2)*2`
       const scaledHeight = `trunc(ih*${scale}/2)*2`
       let slotFilter = `${sourceRef}setpts=PTS-STARTPTS,scale=${slotWidth}:${slotHeight}:force_original_aspect_ratio=increase,crop=${slotWidth}:${slotHeight}:(iw-ow)/2+(iw-ow)*${slot.cropX}/100:(ih-oh)/2+(ih-oh)*${slot.cropY}/100,scale=${scaledWidth}:${scaledHeight},format=rgba`
+      if (slot.maskEnabled) {
+        const feather = Number(slot.maskFeather.toFixed(3))
+        const expansion = Number(slot.maskExpansion.toFixed(3))
+        let alphaExpression
+        if (slot.maskShape === 'ellipse') {
+          const radiusX = `max(1,W/2+${expansion})`
+          const radiusY = `max(1,H/2+${expansion})`
+          const distance = `sqrt(pow((X-W/2)/${radiusX},2)+pow((Y-H/2)/${radiusY},2))`
+          alphaExpression = feather > 0
+            ? `255*clip((1+${feather}/max(1,min(${radiusX},${radiusY}))-${distance})/(${feather}/max(1,min(${radiusX},${radiusY}))),0,1)`
+            : `if(lte(${distance},1),255,0)`
+        } else {
+          const distance = `min(min(X+${expansion},W-1-X+${expansion}),min(Y+${expansion},H-1-Y+${expansion}))`
+          alphaExpression = feather > 0
+            ? `255*clip((${distance}+${feather})/${feather},0,1)`
+            : `if(gte(${distance},0),255,0)`
+        }
+        if (slot.maskInverted) alphaExpression = `255-(${alphaExpression})`
+        slotFilter += `,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='${alphaExpression}'`
+      }
+      if (slot.opacity < 100) slotFilter += `,colorchannelmixer=aa=${(slot.opacity / 100).toFixed(4)}`
       if (slot.rotation !== 0) {
         const rotationRadians = (slot.rotation * Math.PI / 180).toFixed(6)
         slotFilter += `,rotate=${rotationRadians}:ow=rotw(${rotationRadians}):oh=roth(${rotationRadians}):c=none`
@@ -526,47 +557,54 @@ ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
       slotFilter += `[${cropLabel}]`
       filters.push(slotFilter)
       const nextCanvas = `canvas${index}`
-      const overlayOptions = task?.background === 'black' && index === 0
-        ? ':shortest=1'
-        : ':eof_action=pass:repeatlast=0'
+      const overlayOptions = ':eof_action=repeat:repeatlast=1'
       filters.push(`${canvasRef}[${cropLabel}]overlay=x=${slotX}+(${slotWidth}-w)/2:y=${slotY}+(${slotHeight}-h)/2${overlayOptions}[${nextCanvas}]`)
       canvasRef = `[${nextCanvas}]`
     })
 
+    filters.push(`${canvasRef}fps=30,setsar=1,format=yuv420p,trim=duration=${mainDurationText},setpts=PTS-STARTPTS[mainVideo]`)
+
+    const audioLabels = []
+    normalizedSlots.forEach((slot, index) => {
+      if (!mediaInfo[index].hasAudio || slot.audioLevel <= 0) return
+      const label = `slotAudio${index}`
+      filters.push(`[${index}:a]aresample=48000,volume=${(slot.audioLevel / 100).toFixed(3)},apad,atrim=duration=${mainDurationText},asetpts=PTS-STARTPTS[${label}]`)
+      audioLabels.push(`[${label}]`)
+    })
+    if (audioLabels.length > 1) {
+      filters.push(`${audioLabels.join('')}amix=inputs=${audioLabels.length}:duration=longest:normalize=0,alimiter=limit=0.95[mainAudio]`)
+    } else if (audioLabels.length === 1) {
+      filters.push(`${audioLabels[0]}alimiter=limit=0.95[mainAudio]`)
+    } else {
+      filters.push(`anullsrc=r=48000:cl=stereo,atrim=duration=${mainDurationText},asetpts=PTS-STARTPTS[mainAudio]`)
+    }
+
     if (introPath) {
       const introInputIndex = normalizedSlots.length
-      const mainDuration = Math.max(0.1, Number(mediaInfo[0].duration) || 0.1)
-      const introDuration = Math.max(0.1, Number(mediaInfo[1].duration) || 0.1)
-      const mainDurationText = mainDuration.toFixed(3)
+      const introDuration = Math.max(0.1, Number(introInfo.duration) || 0.1)
       const introDurationText = introDuration.toFixed(3)
 
-      filters.push(`${canvasRef}fps=30,setsar=1,format=yuv420p,trim=duration=${mainDurationText},setpts=PTS-STARTPTS[mainVideo]`)
       filters.push(`[${introInputIndex}:v]scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:black,fps=30,setsar=1,format=yuv420p,trim=duration=${introDurationText},setpts=PTS-STARTPTS[introVideo]`)
 
-      if (mediaInfo[0].hasAudio) {
-        filters.push(`[0:a]aresample=48000,apad,atrim=duration=${mainDurationText},asetpts=PTS-STARTPTS[mainAudio]`)
-      } else {
-        filters.push(`anullsrc=r=48000:cl=stereo,atrim=duration=${mainDurationText},asetpts=PTS-STARTPTS[mainAudio]`)
-      }
-      if (mediaInfo[1].hasAudio) {
+      if (introInfo.hasAudio) {
         filters.push(`[${introInputIndex}:a]aresample=48000,apad,atrim=duration=${introDurationText},asetpts=PTS-STARTPTS[introAudio]`)
       } else {
         filters.push(`anullsrc=r=48000:cl=stereo,atrim=duration=${introDurationText},asetpts=PTS-STARTPTS[introAudio]`)
       }
       filters.push('[introVideo][introAudio][mainVideo][mainAudio]concat=n=2:v=1:a=1[video][audio]')
     } else {
-      filters.push(`${canvasRef}format=yuv420p[video]`)
+      filters.push('[mainVideo]null[video]')
+      filters.push('[mainAudio]anull[audio]')
     }
     cmd.complexFilter(filters)
       .outputOptions([
         '-map', '[video]',
-        '-map', introPath ? '[audio]' : '0:a?',
+        '-map', '[audio]',
         '-c:v', 'libx264',
         '-c:a', 'aac',
         '-b:a', '192k',
         '-preset', 'medium',
-        '-pix_fmt', 'yuv420p',
-        '-shortest'
+        '-pix_fmt', 'yuv420p'
       ])
       .output(savePath)
 
