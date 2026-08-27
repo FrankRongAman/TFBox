@@ -457,7 +457,7 @@ ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
 
   if (!outputDir) throw new Error('裁剪导出目录不能为空')
   if (fileName !== String(task?.fileName || '')) throw new Error('裁剪输出文件名无效')
-  if (!slots.length) throw new Error('至少需要一个裁剪卡位')
+  if (!slots.length && !introPath) throw new Error('至少需要一个裁剪卡位或开头视频')
   if (introPath && !fs.existsSync(introPath)) throw new Error('找不到开头视频文件')
 
   const normalizedSlots = slots.map((slot, index) => {
@@ -498,10 +498,11 @@ ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
   const savePath = path.join(outputDir, fileName)
   const mediaInfo = await Promise.all(normalizedSlots.map(slot => inspectMediaWithFfmpeg(slot.inputPath)))
   const introInfo = introPath ? await inspectMediaWithFfmpeg(introPath) : null
+  const hasMain = normalizedSlots.length > 0
   const requestedReference = task?.durationReference === 'B' ? 'B' : 'A'
-  const referenceIndex = Math.max(0, normalizedSlots.findIndex(slot => slot.key === requestedReference))
-  const referenceInfo = mediaInfo[referenceIndex] || mediaInfo[0]
-  const mainDuration = Math.max(0.1, Number(referenceInfo.duration) || 0.1)
+  const referenceIndex = hasMain ? Math.max(0, normalizedSlots.findIndex(slot => slot.key === requestedReference)) : -1
+  const referenceInfo = hasMain ? (mediaInfo[referenceIndex] || mediaInfo[0]) : null
+  const mainDuration = hasMain ? Math.max(0.1, Number(referenceInfo.duration) || 0.1) : 0
   const mainDurationText = mainDuration.toFixed(3)
 
   return new Promise((resolve, reject) => {
@@ -512,9 +513,9 @@ ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
     const filters = []
     let canvasRef = '[canvas]'
 
-    if (task?.background === 'black') {
+    if (hasMain && task?.background === 'black') {
       filters.push(`color=c=black:s=${width}x${height}:r=30[canvas]`)
-    } else {
+    } else if (hasMain) {
       // Keep the selected duration-reference source available for both the
       // blurred background and its foreground card.
       filters.push(`[${referenceIndex}:v]split=2[bgraw][slotRefRaw]`)
@@ -574,21 +575,23 @@ ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
       canvasRef = `[${nextCanvas}]`
     })
 
-    filters.push(`${canvasRef}fps=30,setsar=1,format=yuv420p,trim=duration=${mainDurationText},setpts=PTS-STARTPTS[mainVideo]`)
+    if (hasMain) {
+      filters.push(`${canvasRef}fps=30,setsar=1,format=yuv420p,trim=duration=${mainDurationText},setpts=PTS-STARTPTS[mainVideo]`)
 
-    const audioLabels = []
-    normalizedSlots.forEach((slot, index) => {
-      if (!mediaInfo[index].hasAudio || slot.audioLevel <= 0) return
-      const label = `slotAudio${index}`
-      filters.push(`[${index}:a]aresample=48000,volume=${(slot.audioLevel / 100).toFixed(3)},apad,atrim=duration=${mainDurationText},asetpts=PTS-STARTPTS[${label}]`)
-      audioLabels.push(`[${label}]`)
-    })
-    if (audioLabels.length > 1) {
-      filters.push(`${audioLabels.join('')}amix=inputs=${audioLabels.length}:duration=longest:normalize=0,alimiter=limit=0.95[mainAudio]`)
-    } else if (audioLabels.length === 1) {
-      filters.push(`${audioLabels[0]}alimiter=limit=0.95[mainAudio]`)
-    } else {
-      filters.push(`anullsrc=r=48000:cl=stereo,atrim=duration=${mainDurationText},asetpts=PTS-STARTPTS[mainAudio]`)
+      const audioLabels = []
+      normalizedSlots.forEach((slot, index) => {
+        if (!mediaInfo[index].hasAudio || slot.audioLevel <= 0) return
+        const label = `slotAudio${index}`
+        filters.push(`[${index}:a]aresample=48000,volume=${(slot.audioLevel / 100).toFixed(3)},apad,atrim=duration=${mainDurationText},asetpts=PTS-STARTPTS[${label}]`)
+        audioLabels.push(`[${label}]`)
+      })
+      if (audioLabels.length > 1) {
+        filters.push(`${audioLabels.join('')}amix=inputs=${audioLabels.length}:duration=longest:normalize=0,alimiter=limit=0.95[mainAudio]`)
+      } else if (audioLabels.length === 1) {
+        filters.push(`${audioLabels[0]}alimiter=limit=0.95[mainAudio]`)
+      } else {
+        filters.push(`anullsrc=r=48000:cl=stereo,atrim=duration=${mainDurationText},asetpts=PTS-STARTPTS[mainAudio]`)
+      }
     }
 
     if (introPath) {
@@ -603,7 +606,12 @@ ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
       } else {
         filters.push(`anullsrc=r=48000:cl=stereo,atrim=duration=${introDurationText},asetpts=PTS-STARTPTS[introAudio]`)
       }
-      filters.push('[introVideo][introAudio][mainVideo][mainAudio]concat=n=2:v=1:a=1[video][audio]')
+      if (hasMain) {
+        filters.push('[introVideo][introAudio][mainVideo][mainAudio]concat=n=2:v=1:a=1[video][audio]')
+      } else {
+        filters.push('[introVideo]null[video]')
+        filters.push('[introAudio]anull[audio]')
+      }
     } else {
       filters.push('[mainVideo]null[video]')
       filters.push('[mainAudio]anull[audio]')
