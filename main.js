@@ -485,6 +485,10 @@ ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
       maskShape: slot.maskShape === 'ellipse' ? 'ellipse' : 'rect',
       maskFeather: number(slot.maskFeather, 0, 0, 200),
       maskExpansion: number(slot.maskExpansion, 0, -200, 200),
+      maskCenterX: number(slot.maskCenterX, 50, -100, 200),
+      maskCenterY: number(slot.maskCenterY, 50, -100, 200),
+      maskWidth: number(slot.maskWidth, 100, 2, 200),
+      maskHeight: number(slot.maskHeight, 100, 2, 200),
       maskInverted: Boolean(slot.maskInverted),
       audioLevel: number(slot.audioLevel, 100, 0, 200)
     }
@@ -532,16 +536,24 @@ ipcMain.handle('ffmpeg-crop-convert', async (event, task) => {
       if (slot.maskEnabled) {
         const feather = Number(slot.maskFeather.toFixed(3))
         const expansion = Number(slot.maskExpansion.toFixed(3))
+        const centerX = Number((slot.maskCenterX / 100).toFixed(5))
+        const centerY = Number((slot.maskCenterY / 100).toFixed(5))
+        const maskWidth = Number((slot.maskWidth / 100).toFixed(5))
+        const maskHeight = Number((slot.maskHeight / 100).toFixed(5))
         let alphaExpression
         if (slot.maskShape === 'ellipse') {
-          const radiusX = `max(1,W/2+${expansion})`
-          const radiusY = `max(1,H/2+${expansion})`
-          const distance = `sqrt(pow((X-W/2)/${radiusX},2)+pow((Y-H/2)/${radiusY},2))`
+          const radiusX = `max(1,W*${maskWidth}/2+(${expansion}))`
+          const radiusY = `max(1,H*${maskHeight}/2+(${expansion}))`
+          const distance = `sqrt(pow((X-W*${centerX})/${radiusX},2)+pow((Y-H*${centerY})/${radiusY},2))`
           alphaExpression = feather > 0
             ? `255*clip((1+${feather}/max(1,min(${radiusX},${radiusY}))-${distance})/(${feather}/max(1,min(${radiusX},${radiusY}))),0,1)`
             : `if(lte(${distance},1),255,0)`
         } else {
-          const distance = `min(min(X+${expansion},W-1-X+${expansion}),min(Y+${expansion},H-1-Y+${expansion}))`
+          const left = `(W*${Number((centerX - maskWidth / 2).toFixed(5))}-(${expansion}))`
+          const right = `(W*${Number((centerX + maskWidth / 2).toFixed(5))}+(${expansion}))`
+          const top = `(H*${Number((centerY - maskHeight / 2).toFixed(5))}-(${expansion}))`
+          const bottom = `(H*${Number((centerY + maskHeight / 2).toFixed(5))}+(${expansion}))`
+          const distance = `min(min(X-${left},${right}-1-X),min(Y-${top},${bottom}-1-Y))`
           alphaExpression = feather > 0
             ? `255*clip((${distance}+${feather})/${feather},0,1)`
             : `if(gte(${distance},0),255,0)`

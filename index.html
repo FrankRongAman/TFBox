@@ -216,14 +216,15 @@
             position: absolute;
             min-width: 42px;
             min-height: 42px;
-            overflow: hidden;
+            overflow: visible;
             border: 1px solid rgba(148,163,184,.48);
-            background: rgba(15,23,42,.72);
+            background: transparent;
             transform-origin: center;
             cursor: move;
             transition: border-color 140ms ease, box-shadow 140ms ease, opacity 160ms ease;
         }
         .crop-slot-layer.active { border-color: #60a5fa; box-shadow: 0 0 0 1px rgba(96,165,250,.35), 0 5px 18px rgba(0,0,0,.35); }
+        .crop-slot-content { position: absolute; inset: 0; overflow: hidden; background: rgba(15,23,42,.72); }
         .crop-slot-layer video { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
         .crop-slot-badge { position: absolute; top: 5px; left: 5px; min-width: 20px; height: 20px; padding: 0 5px; display: flex; align-items: center; justify-content: center; background: rgba(2,6,23,.82); color: #bfdbfe; border: 1px solid rgba(96,165,250,.42); border-radius: 4px; font: 700 10px ui-monospace, monospace; pointer-events: none; }
         .crop-resize-handle { position: absolute; width: 11px; height: 11px; background: #3b82f6; border: 1px solid #dbeafe; border-radius: 2px; z-index: 4; }
@@ -232,6 +233,14 @@
         .crop-resize-handle[data-corner="sw"] { left: -2px; bottom: -2px; cursor: nesw-resize; }
         .crop-resize-handle[data-corner="se"] { right: -2px; bottom: -2px; cursor: nwse-resize; }
         .crop-slot-layer:not(.active) .crop-resize-handle { display: none; }
+        .crop-mask-control { position: absolute; z-index: 6; border: 1px dashed #22d3ee; box-shadow: 0 0 0 1px rgba(8,145,178,.22), inset 0 0 18px rgba(34,211,238,.06); pointer-events: none; }
+        .crop-mask-control.ellipse { border-radius: 999px; }
+        .crop-mask-move { position: absolute; left: 50%; top: 50%; width: 17px; height: 17px; transform: translate(-50%, -50%); border: 1px solid #cffafe; border-radius: 999px; background: #0891b2; box-shadow: 0 0 10px rgba(34,211,238,.65); cursor: move; pointer-events: auto; }
+        .crop-mask-handle { position: absolute; width: 10px; height: 10px; border: 1px solid #cffafe; border-radius: 2px; background: #06b6d4; pointer-events: auto; }
+        .crop-mask-handle[data-mask-corner="nw"] { left: -5px; top: -5px; cursor: nwse-resize; }
+        .crop-mask-handle[data-mask-corner="ne"] { right: -5px; top: -5px; cursor: nesw-resize; }
+        .crop-mask-handle[data-mask-corner="sw"] { left: -5px; bottom: -5px; cursor: nesw-resize; }
+        .crop-mask-handle[data-mask-corner="se"] { right: -5px; bottom: -5px; cursor: nwse-resize; }
         .crop-slot-row, .crop-material, .crop-template, .crop-output-card {
             border: 1px solid rgba(51,65,85,.72);
             background: rgba(15,23,42,.48);
@@ -257,8 +266,9 @@
         .crop-ae-stopwatch { color: #64748b; font-size: 9px; text-align: center; }
         .crop-ae-label { color: #94a3b8; font-size: 9px; }
         .crop-ae-values { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
-        .crop-ae-input { width: 54px; height: 23px; padding: 0 4px; border: 0; border-bottom: 1px solid transparent; background: transparent; color: #60a5fa; text-align: right; font: 10px ui-monospace, monospace; outline: none; }
-        .crop-ae-input:focus { border-bottom-color: #3b82f6; background: rgba(15,23,42,.65); }
+        .crop-ae-input { width: 54px; height: 23px; padding: 0 4px; border: 0; border-bottom: 1px solid transparent; background: transparent; color: #60a5fa; text-align: right; font: 10px ui-monospace, monospace; outline: none; cursor: ew-resize; }
+        .crop-ae-input:focus { border-bottom-color: #3b82f6; background: rgba(15,23,42,.65); cursor: text; }
+        .crop-ae-input[data-dragging="true"] { cursor: ew-resize; user-select: none; }
         .crop-field { width: 100%; height: 30px; padding: 0 8px; border: 1px solid #1e293b; border-radius: 5px; background: #020617; color: #cbd5e1; font-size: 11px; outline: none; }
         .crop-field:focus { border-color: #3b82f6; }
         .crop-segment { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; border: 1px solid #1e293b; border-radius: 6px; background: #020617; }
@@ -663,7 +673,7 @@
                         </aside>
 
                         <main class="crop-stage-area min-w-0 border-r border-slate-800/70">
-                            <div class="h-9 px-3 flex items-center justify-between border-b border-slate-800/60 bg-slate-950/25"><span class="text-[10px] font-bold text-slate-400"><i class="fa-solid fa-vector-square mr-1.5 text-blue-400"></i>布局画布</span><span id="cropDesignResolution" class="text-[10px] text-slate-500 font-mono">1920 × 1080</span></div>
+                            <div class="h-9 px-3 flex items-center justify-between border-b border-slate-800/60 bg-slate-950/25"><span class="text-[10px] font-bold text-slate-400"><i class="fa-solid fa-vector-square mr-1.5 text-blue-400"></i>布局画布</span><span class="flex items-center gap-2"><button id="cropUndoBtn" type="button" disabled class="h-6 px-2 rounded border border-slate-800 text-[9px] text-slate-600 opacity-45 cursor-not-allowed transition" title="撤销上一次布局调整 (Ctrl+Z)"><i class="fa-solid fa-rotate-left mr-1"></i>撤销 Ctrl+Z</button><span id="cropDesignResolution" class="text-[10px] text-slate-500 font-mono">1920 × 1080</span></span></div>
                             <div class="crop-stage-shell"><div id="cropDesignStage" class="crop-stage"><div class="crop-stage-bg"></div><div id="cropDesignEmpty" class="absolute inset-0 flex items-center justify-center text-center text-[11px] text-slate-600"><div><i class="fa-solid fa-clapperboard text-xl mb-2 block"></i>从右侧添加视频卡位</div></div></div></div>
                             <div class="crop-timeline px-3 py-3">
                                 <div class="flex items-center gap-2 mb-2">
@@ -695,7 +705,7 @@
                             <div class="h-7 flex items-center justify-between mb-2"><span class="text-[10px] font-bold text-slate-500 uppercase">卡位参数</span><span id="cropActiveSlotBadge" class="px-1.5 py-0.5 rounded bg-blue-950 text-blue-400 text-[9px] font-bold">A</span></div>
                             <div id="cropInspectorFields" class="space-y-3"></div>
                             </div>
-                            <div class="mt-3 text-[9px] leading-relaxed text-slate-600"><span class="text-slate-400">Shift</span> 等比调整；<span class="text-slate-400">Alt</span> 从鼠标最近的角开始裁剪。四个角点均可直接拖动。</div>
+                            <div class="mt-3 text-[9px] leading-relaxed text-slate-600"><span class="text-slate-400">参数值</span> 可横向拖动，单击后可完整输入；<span class="text-slate-400">Ctrl+Z</span> 撤销。蒙板中心点用于移动，四角用于缩放。</div>
                         </aside>
                     </div>
                     <div class="px-4 py-4 border-t border-slate-800/70 bg-slate-950/35">
@@ -4383,8 +4393,64 @@
         };
         let cropImportTargetKey = null;
         let cropAutoSaveTimer = null;
+        const cropUndoStack = [];
+        const cropHistoryLimit = 50;
         const cropTimelineFrames = { design: null, queue: null };
         const cropTimelineLastStamps = { design: 0, queue: 0 };
+
+        function cropCloneHistorySlot(slot) {
+            return slot ? { ...slot, source: slot.source ? { ...slot.source } : null } : null;
+        }
+
+        function cropHistorySnapshot(label) {
+            return {
+                label,
+                outputWidth: cropState.outputWidth,
+                outputHeight: cropState.outputHeight,
+                activeSlot: cropState.activeSlot,
+                slots: Object.fromEntries(cropSlotKeys.map(key => [key, cropCloneHistorySlot(cropState.slots[key])]))
+            };
+        }
+
+        function cropUpdateUndoButton() {
+            const button = document.getElementById('cropUndoBtn');
+            if (!button) return;
+            const available = cropUndoStack.length > 0;
+            button.disabled = !available;
+            button.classList.toggle('opacity-45', !available);
+            button.classList.toggle('cursor-not-allowed', !available);
+            button.classList.toggle('text-slate-600', !available);
+            button.classList.toggle('text-blue-300', available);
+            button.classList.toggle('border-blue-500/40', available);
+            button.title = available ? `撤销：${cropUndoStack[cropUndoStack.length - 1].label} (Ctrl+Z)` : '没有可撤销的布局调整';
+        }
+
+        function cropPushUndo(label = '布局调整') {
+            cropUndoStack.push(cropHistorySnapshot(label));
+            if (cropUndoStack.length > cropHistoryLimit) cropUndoStack.shift();
+            cropUpdateUndoButton();
+        }
+
+        function cropClearHistory() {
+            cropUndoStack.length = 0;
+            cropUpdateUndoButton();
+        }
+
+        function cropUndo() {
+            const snapshot = cropUndoStack.pop();
+            if (!snapshot) return false;
+            cropState.outputWidth = snapshot.outputWidth;
+            cropState.outputHeight = snapshot.outputHeight;
+            cropState.activeSlot = snapshot.activeSlot;
+            cropSlotKeys.forEach(key => { cropState.slots[key] = cropCloneHistorySlot(snapshot.slots[key]); });
+            document.getElementById('cropOutputWidth').value = cropState.outputWidth;
+            document.getElementById('cropOutputHeight').value = cropState.outputHeight;
+            cropUpdateUndoButton();
+            cropRenderAll();
+            cropPersistSoon();
+            showToast(`已撤销：${snapshot.label}`);
+            return true;
+        }
 
         function cropPathUrl(pathValue) {
             if (!pathValue) return '';
@@ -4418,6 +4484,10 @@
             slot.maskShape = ['rect', 'ellipse'].includes(slot.maskShape) ? slot.maskShape : 'rect';
             slot.maskFeather = Math.max(0, Math.min(200, Number(slot.maskFeather) || 0));
             slot.maskExpansion = Math.max(-200, Math.min(200, Number(slot.maskExpansion) || 0));
+            slot.maskCenterX = Math.max(-100, Math.min(200, Number.isFinite(Number(slot.maskCenterX)) ? Number(slot.maskCenterX) : 50));
+            slot.maskCenterY = Math.max(-100, Math.min(200, Number.isFinite(Number(slot.maskCenterY)) ? Number(slot.maskCenterY) : 50));
+            slot.maskWidth = Math.max(2, Math.min(200, Number.isFinite(Number(slot.maskWidth)) ? Number(slot.maskWidth) : 100));
+            slot.maskHeight = Math.max(2, Math.min(200, Number.isFinite(Number(slot.maskHeight)) ? Number(slot.maskHeight) : 100));
             slot.maskInverted = !!slot.maskInverted;
             cropApplyTransformToLegacy(slot);
             return slot;
@@ -4729,6 +4799,7 @@
             const state = document.getElementById('cropConfigState');
             state.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>';
             state.append(document.createTextNode(`已加载 ${sourceLabel}`));
+            cropClearHistory();
             cropRenderAll();
             cropEnsureStoredDurations();
         }
@@ -4769,7 +4840,9 @@
             const layer = document.createElement('div');
             layer.className = `crop-slot-layer${editable && slot.key === cropState.activeSlot ? ' active' : ''}`;
             layer.dataset.slot = slot.key;
-            cropApplyLayerStyle(layer, slot);
+            const content = document.createElement('div');
+            content.className = 'crop-slot-content';
+            layer.appendChild(content);
             if (source?.url) {
                 const video = document.createElement('video');
                 video.src = source.url; video.loop = false; video.autoplay = false; video.playsInline = true; video.preload = 'metadata';
@@ -4777,13 +4850,21 @@
                 video.muted = video.volume <= 0;
                 video.style.transform = `scale(${slot.scale || 1})`;
                 video.style.objectPosition = `${50 + (slot.cropX || 0)}% ${50 + (slot.cropY || 0)}%`;
-                layer.appendChild(video);
+                content.appendChild(video);
             }
             const badge = document.createElement('span'); badge.className = 'crop-slot-badge'; badge.textContent = slot.key; layer.appendChild(badge);
             if (editable) {
                 ['nw', 'ne', 'sw', 'se'].forEach(corner => { const handle = document.createElement('span'); handle.className = 'crop-resize-handle'; handle.dataset.corner = corner; layer.appendChild(handle); });
+                if (slot.maskEnabled) {
+                    const maskControl = document.createElement('div');
+                    maskControl.className = 'crop-mask-control';
+                    maskControl.innerHTML = '<span class="crop-mask-move" data-mask-move title="拖动蒙板"></span>' + ['nw', 'ne', 'sw', 'se'].map(corner => `<span class="crop-mask-handle" data-mask-corner="${corner}"></span>`).join('');
+                    layer.appendChild(maskControl);
+                    cropBindMaskPointer(maskControl, slot);
+                }
                 cropBindLayerPointer(layer, slot);
             }
+            cropApplyLayerStyle(layer, slot);
             return layer;
         }
 
@@ -4791,13 +4872,25 @@
             cropEnsureTransform(slot);
             layer.style.left = `${slot.x}%`; layer.style.top = `${slot.y}%`; layer.style.width = `${slot.width}%`; layer.style.height = `${slot.height}%`; layer.style.transform = `rotate(${slot.rotation || 0}deg)`;
             layer.style.transformOrigin = `${slot.anchorX}% ${slot.anchorY}%`;
-            layer.style.opacity = String(slot.opacity / 100);
-            layer.style.clipPath = '';
-            layer.style.webkitMaskImage = '';
-            layer.style.maskImage = '';
-            layer.style.webkitMaskSize = '';
-            layer.style.maskSize = '';
-            layer.style.filter = '';
+            cropApplyMaskStyle(layer, slot);
+        }
+
+        function cropApplyMaskStyle(layer, slot) {
+            const content = layer.querySelector('.crop-slot-content');
+            if (!content) return;
+            content.style.opacity = String(slot.opacity / 100);
+            content.style.webkitMaskImage = '';
+            content.style.maskImage = '';
+            content.style.webkitMaskSize = '';
+            content.style.maskSize = '';
+            const control = layer.querySelector('.crop-mask-control');
+            if (control) {
+                control.style.left = `${slot.maskCenterX - slot.maskWidth / 2}%`;
+                control.style.top = `${slot.maskCenterY - slot.maskHeight / 2}%`;
+                control.style.width = `${slot.maskWidth}%`;
+                control.style.height = `${slot.maskHeight}%`;
+                control.classList.toggle('ellipse', slot.maskShape === 'ellipse');
+            }
             if (slot.maskEnabled) {
                 const slotPixelsWide = Math.max(1, cropState.outputWidth * slot.width / 100);
                 const slotPixelsHigh = Math.max(1, cropState.outputHeight * slot.height / 100);
@@ -4807,20 +4900,78 @@
                 const background = slot.maskInverted ? 'white' : 'black';
                 const foreground = slot.maskInverted ? 'black' : 'white';
                 const filter = feather > 0 ? ' filter="url(#blur)"' : '';
+                const centerX = slot.maskCenterX * 10;
+                const centerY = slot.maskCenterY * 10;
+                const halfWidth = slot.maskWidth * 5;
+                const halfHeight = slot.maskHeight * 5;
                 const shape = slot.maskShape === 'ellipse'
-                    ? `<ellipse cx="500" cy="500" rx="${Math.max(1, 500 + expansionX)}" ry="${Math.max(1, 500 + expansionY)}" fill="${foreground}"${filter}/>`
-                    : `<rect x="${-expansionX}" y="${-expansionY}" width="${1000 + expansionX * 2}" height="${1000 + expansionY * 2}" fill="${foreground}"${filter}/>`;
+                    ? `<ellipse cx="${centerX}" cy="${centerY}" rx="${Math.max(1, halfWidth + expansionX)}" ry="${Math.max(1, halfHeight + expansionY)}" fill="${foreground}"${filter}/>`
+                    : `<rect x="${centerX - halfWidth - expansionX}" y="${centerY - halfHeight - expansionY}" width="${Math.max(1, halfWidth * 2 + expansionX * 2)}" height="${Math.max(1, halfHeight * 2 + expansionY * 2)}" fill="${foreground}"${filter}/>`;
                 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><defs><filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${feather}"/></filter></defs><rect width="1000" height="1000" fill="${background}"/>${shape}</svg>`;
                 const maskUrl = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-                layer.style.webkitMaskImage = maskUrl;
-                layer.style.maskImage = maskUrl;
-                layer.style.webkitMaskSize = '100% 100%';
-                layer.style.maskSize = '100% 100%';
+                content.style.webkitMaskImage = maskUrl;
+                content.style.maskImage = maskUrl;
+                content.style.webkitMaskSize = '100% 100%';
+                content.style.maskSize = '100% 100%';
             }
+        }
+
+        function cropBindMaskPointer(control, slot) {
+            control.addEventListener('pointerdown', event => {
+                const corner = event.target.dataset.maskCorner || '';
+                const moving = event.target.hasAttribute('data-mask-move');
+                if (!corner && !moving) return;
+                event.preventDefault();
+                event.stopPropagation();
+                const layer = control.closest('.crop-slot-layer');
+                const rect = layer.getBoundingClientRect();
+                const start = {
+                    x: event.clientX, y: event.clientY, centerX: slot.maskCenterX, centerY: slot.maskCenterY,
+                    left: slot.maskCenterX - slot.maskWidth / 2, right: slot.maskCenterX + slot.maskWidth / 2,
+                    top: slot.maskCenterY - slot.maskHeight / 2, bottom: slot.maskCenterY + slot.maskHeight / 2,
+                    corner, historyPushed: false
+                };
+                try { event.target.setPointerCapture(event.pointerId); } catch {}
+                const moveMask = move => {
+                    move.preventDefault();
+                    move.stopPropagation();
+                    const dx = (move.clientX - start.x) / Math.max(1, rect.width) * 100;
+                    const dy = (move.clientY - start.y) / Math.max(1, rect.height) * 100;
+                    if (!start.historyPushed && Math.hypot(dx, dy) > .15) { cropPushUndo(corner ? '缩放蒙板' : '移动蒙板'); start.historyPushed = true; }
+                    if (!start.historyPushed) return;
+                    if (moving) {
+                        slot.maskCenterX = Math.max(-100, Math.min(200, start.centerX + dx));
+                        slot.maskCenterY = Math.max(-100, Math.min(200, start.centerY + dy));
+                    } else {
+                        let left = start.left, right = start.right, top = start.top, bottom = start.bottom;
+                        if (corner.includes('w')) left += dx; else right += dx;
+                        if (corner.includes('n')) top += dy; else bottom += dy;
+                        if (right - left < 2) corner.includes('w') ? left = right - 2 : right = left + 2;
+                        if (bottom - top < 2) corner.includes('n') ? top = bottom - 2 : bottom = top + 2;
+                        slot.maskWidth = Math.min(200, right - left);
+                        slot.maskHeight = Math.min(200, bottom - top);
+                        slot.maskCenterX = Math.max(-100, Math.min(200, (left + right) / 2));
+                        slot.maskCenterY = Math.max(-100, Math.min(200, (top + bottom) / 2));
+                    }
+                    cropApplyMaskStyle(layer, slot);
+                    cropSyncInspectorValues();
+                };
+                const finishMask = finish => {
+                    finish.stopPropagation();
+                    event.target.removeEventListener('pointermove', moveMask);
+                    event.target.removeEventListener('pointerup', finishMask);
+                    event.target.removeEventListener('pointercancel', finishMask);
+                    if (start.historyPushed) { cropRenderInspector(); cropPersistSoon(); }
+                };
+                event.target.addEventListener('pointermove', moveMask);
+                event.target.addEventListener('pointerup', finishMask);
+                event.target.addEventListener('pointercancel', finishMask);
+            });
         }
 
         function cropBindLayerPointer(layer, slot) {
             layer.addEventListener('pointerdown', event => {
+                if (event.target.closest('.crop-mask-control')) return;
                 event.preventDefault(); cropState.activeSlot = slot.key; cropRenderSlotList(); cropRenderInspector();
                 document.querySelectorAll('#cropDesignStage .crop-slot-layer').forEach(item => item.classList.toggle('active', item === layer));
                 const stage = document.getElementById('cropDesignStage'); const rect = stage.getBoundingClientRect();
@@ -4831,10 +4982,12 @@
                     const vertical = event.clientY < layerRect.top + layerRect.height / 2 ? 'n' : 's';
                     corner = vertical + horizontal;
                 }
-                const start = { x: event.clientX, y: event.clientY, slotX: slot.x, slotY: slot.y, width: slot.width, height: slot.height, corner, ratio: slot.width / slot.height };
-                layer.setPointerCapture(event.pointerId);
+                const start = { x: event.clientX, y: event.clientY, slotX: slot.x, slotY: slot.y, width: slot.width, height: slot.height, corner, ratio: slot.width / slot.height, historyPushed: false };
+                try { layer.setPointerCapture(event.pointerId); } catch {}
                 layer.onpointermove = move => {
                     const dx = (move.clientX - start.x) / rect.width * 100, dy = (move.clientY - start.y) / rect.height * 100;
+                    if (!start.historyPushed && Math.hypot(dx, dy) > .08) { cropPushUndo(start.corner ? '缩放卡位' : '移动卡位'); start.historyPushed = true; }
+                    if (!start.historyPushed) return;
                     if (start.corner) {
                         let nextX = start.slotX, nextY = start.slotY, nextWidth = start.width, nextHeight = start.height;
                         if (start.corner.includes('e')) nextWidth = start.width + dx;
@@ -4862,8 +5015,7 @@
                     layer.onpointermove = null;
                     layer.onpointerup = null;
                     layer.onpointercancel = null;
-                    cropRenderInspector();
-                    cropPersistSoon();
+                    if (start.historyPushed) { cropRenderInspector(); cropPersistSoon(); }
                 };
                 layer.onpointerup = finishPointerEdit;
                 layer.onpointercancel = finishPointerEdit;
@@ -4925,25 +5077,110 @@
             list.querySelectorAll('[data-select-slot]').forEach(button => button.onclick = () => { cropState.activeSlot = button.dataset.selectSlot; cropRenderSlotList(); cropRenderInspector(); cropRenderDesignStage(); cropPersistSoon(); });
             list.querySelectorAll('[data-import-slot]').forEach(button => button.onclick = () => { cropImportTargetKey = button.dataset.importSlot; document.getElementById('cropDesignVideoInput').click(); });
             list.querySelectorAll('[data-delete-slot]').forEach(button => button.onclick = () => {
-                const key = button.dataset.deleteSlot; cropState.slots[key] = null;
+                const key = button.dataset.deleteSlot; cropPushUndo(`删除 ${key} 卡位`); cropState.slots[key] = null;
                 cropState.activeSlot = cropSlotKeys.find(candidate => cropState.slots[candidate]) || key;
                 cropRenderAll(); cropPersistSoon();
             });
         }
 
         const cropInspectorSchema = [
-            ['anchorX', -200, 300, .5], ['anchorY', -200, 300, .5], ['positionX', -7680, 15360, 1], ['positionY', -7680, 15360, 1],
-            ['scaleX', 1, 500, .5], ['scaleY', 1, 500, .5], ['rotation', -360, 360, .5], ['opacity', 0, 100, 1],
-            ['cropX', -50, 50, 1], ['cropY', -50, 50, 1], ['maskFeather', 0, 200, 1], ['maskExpansion', -200, 200, 1]
+            ['anchorX', -200, 300, .1], ['anchorY', -200, 300, .1], ['positionX', -7680, 15360, .1], ['positionY', -7680, 15360, .1],
+            ['scaleX', 1, 500, .1], ['scaleY', 1, 500, .1], ['rotation', -360, 360, .1], ['opacity', 0, 100, 1],
+            ['cropX', -50, 50, .1], ['cropY', -50, 50, .1], ['maskCenterX', -100, 200, .1], ['maskCenterY', -100, 200, .1],
+            ['maskWidth', 2, 200, .1], ['maskHeight', 2, 200, .1], ['maskFeather', 0, 200, 1], ['maskExpansion', -200, 200, 1]
         ];
+        function cropFormatInspectorValue(key, value) {
+            const schema = cropInspectorSchema.find(item => item[0] === key);
+            return Number(value).toFixed(schema?.[3] < 1 ? 1 : 0);
+        }
         function cropAeInput(key, value, suffix = '') {
             const schema = cropInspectorSchema.find(item => item[0] === key);
             const [, min, max, step] = schema;
-            return `<span class="crop-ae-values"><input data-crop-number="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${Number(value).toFixed(step < 1 ? 1 : 0)}" class="crop-ae-input"><span class="w-4 text-[8px] text-slate-600">${suffix}</span></span>`;
+            return `<span class="crop-ae-values"><input data-crop-number="${key}" type="text" inputmode="decimal" data-min="${min}" data-max="${max}" data-step="${step}" value="${cropFormatInspectorValue(key, value)}" class="crop-ae-input" title="横向拖动调整；单击后输入，Enter 或失焦时应用"><span class="w-4 text-[8px] text-slate-600">${suffix}</span></span>`;
         }
         function cropAeRow(label, values) {
             return `<div class="crop-ae-row"><span class="crop-ae-stopwatch"><i class="fa-regular fa-clock"></i></span><span class="crop-ae-label">${label}</span>${values}</div>`;
         }
+        function cropApplyInspectorNumber(slot, key, value) {
+            slot[key] = value;
+            if ((key === 'scaleX' || key === 'scaleY') && slot.scaleLinked) slot[key === 'scaleX' ? 'scaleY' : 'scaleX'] = value;
+            if (['anchorX', 'anchorY', 'positionX', 'positionY', 'scaleX', 'scaleY'].includes(key)) cropApplyTransformToLegacy(slot);
+            cropUpdateActiveLayer();
+        }
+
+        function cropBindInspectorNumber(input, slot) {
+            const key = input.dataset.cropNumber;
+            const min = Number(input.dataset.min);
+            const max = Number(input.dataset.max);
+            const step = Number(input.dataset.step);
+            const clamp = value => Math.max(min, Math.min(max, value));
+            input.onfocus = () => { input.dataset.startValue = String(slot[key]); input.dataset.dirty = 'false'; };
+            input.oninput = () => { if (input.dataset.dragging !== 'true') input.dataset.dirty = 'true'; };
+            input.onkeydown = event => {
+                if (event.key === 'Enter') { event.preventDefault(); input.blur(); }
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    input.dataset.dirty = 'false';
+                    input.value = cropFormatInspectorValue(key, slot[key]);
+                    input.blur();
+                }
+            };
+            input.onblur = () => {
+                if (input.dataset.dragging === 'true' || input.dataset.dirty !== 'true') return;
+                const parsed = Number(String(input.value).trim().replace(',', '.'));
+                input.dataset.dirty = 'false';
+                if (!Number.isFinite(parsed)) { input.value = cropFormatInspectorValue(key, slot[key]); return; }
+                const next = clamp(parsed);
+                if (Math.abs(next - Number(slot[key])) > 1e-6) {
+                    cropPushUndo(`调整${key}`);
+                    cropApplyInspectorNumber(slot, key, next);
+                    cropRenderSlotList();
+                    cropPersistSoon();
+                }
+                cropSyncInspectorValues();
+            };
+            input.onpointerdown = event => {
+                if (event.button !== 0) return;
+                const startX = event.clientX;
+                const startValue = Number(slot[key]);
+                let dragging = false;
+                try { input.setPointerCapture(event.pointerId); } catch {}
+                const drag = move => {
+                    const distance = move.clientX - startX;
+                    if (!dragging && Math.abs(distance) < 3) return;
+                    if (!dragging) {
+                        dragging = true;
+                        input.dataset.dragging = 'true';
+                        input.dataset.dirty = 'false';
+                        cropPushUndo(`拖动${key}`);
+                    }
+                    move.preventDefault();
+                    const speed = move.shiftKey ? .2 : (move.altKey ? 5 : 1);
+                    const next = clamp(startValue + distance * step * speed);
+                    cropApplyInspectorNumber(slot, key, next);
+                    input.value = cropFormatInspectorValue(key, next);
+                    if ((key === 'scaleX' || key === 'scaleY') && slot.scaleLinked) cropSyncInspectorValues(key === 'scaleX' ? 'scaleY' : 'scaleX');
+                };
+                const finish = () => {
+                    input.removeEventListener('pointermove', drag);
+                    input.removeEventListener('pointerup', finish);
+                    input.removeEventListener('pointercancel', finish);
+                    if (dragging) {
+                        input.dataset.dragging = 'false';
+                        cropRenderSlotList();
+                        cropPersistSoon();
+                        input.blur();
+                    } else {
+                        input.focus();
+                        input.select();
+                    }
+                };
+                input.addEventListener('pointermove', drag);
+                input.addEventListener('pointerup', finish);
+                input.addEventListener('pointercancel', finish);
+            };
+        }
+
         function cropRenderInspector() {
             const slot = cropState.slots[cropState.activeSlot];
             document.getElementById('cropActiveSlotBadge').textContent = cropState.activeSlot;
@@ -4963,9 +5200,11 @@
                     <div class="crop-ae-title"><span><i class="fa-solid fa-mask-face mr-1.5"></i>蒙板</span><label class="flex items-center gap-1.5 normal-case tracking-normal"><input data-mask-enabled type="checkbox" ${slot.maskEnabled ? 'checked' : ''} class="accent-blue-500">启用</label></div>
                     <div class="p-2.5 space-y-2.5 ${slot.maskEnabled ? '' : 'opacity-45'}">
                         <div id="cropMaskShape" class="crop-segment"><button type="button" data-value="rect" class="${slot.maskShape === 'rect' ? 'active' : ''}">矩形</button><button type="button" data-value="ellipse" class="${slot.maskShape === 'ellipse' ? 'active' : ''}">椭圆</button></div>
+                            ${cropAeRow('蒙板位置', `<span class="crop-ae-values">${cropAeInput('maskCenterX', slot.maskCenterX, 'X')}${cropAeInput('maskCenterY', slot.maskCenterY, 'Y')}</span>`)}
+                            ${cropAeRow('蒙板尺寸', `<span class="crop-ae-values">${cropAeInput('maskWidth', slot.maskWidth, 'W')}${cropAeInput('maskHeight', slot.maskHeight, 'H')}</span>`)}
                         ${cropAeRow('羽化', cropAeInput('maskFeather', slot.maskFeather, 'px'))}
                         ${cropAeRow('扩展', cropAeInput('maskExpansion', slot.maskExpansion, 'px'))}
-                        <label class="h-7 px-2 flex items-center justify-between text-[9px] text-slate-400"><span>反转蒙板</span><input data-mask-inverted type="checkbox" ${slot.maskInverted ? 'checked' : ''} class="accent-blue-500"></label>
+                            <label class="h-7 px-2 flex items-center justify-between text-[9px] text-slate-400"><span>反转蒙板</span><span class="flex items-center gap-3"><button type="button" data-reset-mask class="text-[8px] text-blue-400 hover:text-blue-300">重置蒙板</button><input data-mask-inverted type="checkbox" ${slot.maskInverted ? 'checked' : ''} class="accent-blue-500"></span></label>
                     </div>
                 </div>
                 <div class="crop-ae-section mt-3">
@@ -4973,18 +5212,18 @@
                     ${cropAeRow('水平', cropAeInput('cropX', slot.cropX, '%'))}
                     ${cropAeRow('垂直', cropAeInput('cropY', slot.cropY, '%'))}
                 </div>`;
-            panel.querySelectorAll('[data-crop-number]').forEach(input => input.oninput = () => {
-                const key = input.dataset.cropNumber;
-                slot[key] = Number(input.value);
-                if ((key === 'scaleX' || key === 'scaleY') && slot.scaleLinked) slot[key === 'scaleX' ? 'scaleY' : 'scaleX'] = slot[key];
-                if (['anchorX', 'anchorY', 'positionX', 'positionY', 'scaleX', 'scaleY'].includes(key)) cropApplyTransformToLegacy(slot);
-                cropSyncInspectorValues(); cropUpdateActiveLayer(); cropRenderSlotList(); cropPersistSoon();
-            });
+            panel.querySelectorAll('[data-crop-number]').forEach(input => cropBindInspectorNumber(input, slot));
             panel.querySelector('[data-link-scale]').onclick = () => { slot.scaleLinked = !slot.scaleLinked; cropRenderInspector(); cropPersistSoon(); };
-            panel.querySelector('[data-mask-enabled]').onchange = event => { slot.maskEnabled = event.target.checked; cropRenderInspector(); cropUpdateActiveLayer(); cropPersistSoon(); };
-            panel.querySelector('[data-mask-inverted]').onchange = event => { slot.maskInverted = event.target.checked; cropUpdateActiveLayer(); cropPersistSoon(); };
-            panel.querySelectorAll('#cropMaskShape button').forEach(button => button.onclick = () => { slot.maskShape = button.dataset.value; cropRenderInspector(); cropUpdateActiveLayer(); cropPersistSoon(); });
+            panel.querySelector('[data-mask-enabled]').onchange = event => { cropPushUndo(event.target.checked ? '启用蒙板' : '关闭蒙板'); slot.maskEnabled = event.target.checked; cropRenderInspector(); cropRenderDesignStage(); cropPersistSoon(); };
+            panel.querySelector('[data-mask-inverted]').onchange = event => { cropPushUndo('反转蒙板'); slot.maskInverted = event.target.checked; cropUpdateActiveLayer(); cropPersistSoon(); };
+            panel.querySelectorAll('#cropMaskShape button').forEach(button => button.onclick = () => { if (slot.maskShape === button.dataset.value) return; cropPushUndo('切换蒙板形状'); slot.maskShape = button.dataset.value; cropRenderInspector(); cropUpdateActiveLayer(); cropPersistSoon(); });
+            panel.querySelector('[data-reset-mask]').onclick = () => {
+                cropPushUndo('重置蒙板');
+                slot.maskCenterX = 50; slot.maskCenterY = 50; slot.maskWidth = 100; slot.maskHeight = 100; slot.maskFeather = 0; slot.maskExpansion = 0; slot.maskInverted = false;
+                cropRenderInspector(); cropUpdateActiveLayer(); cropPersistSoon();
+            };
             panel.querySelector('[data-reset-transform]').onclick = () => {
+                cropPushUndo('重置卡位变换');
                 slot.anchorX = 50; slot.anchorY = 50; slot.scaleX = 100; slot.scaleY = 100; slot.rotation = 0; slot.opacity = 100;
                 slot.positionX = (slot.key === 'A' ? 27.5 : 73.5) * cropState.outputWidth / 100; slot.positionY = cropState.outputHeight / 2;
                 cropApplyTransformToLegacy(slot); cropRenderInspector(); cropUpdateActiveLayer(); cropRenderSlotList(); cropPersistSoon();
@@ -5003,7 +5242,10 @@
             cropInspectorSchema.forEach(([key,,, step]) => {
                 if (!changedKey || changedKey === key) {
                     const numbers = document.querySelectorAll(`[data-crop-number="${key}"]`);
-                    numbers.forEach(number => number.value = Number(slot[key]).toFixed(step < 1 ? 1 : 0));
+                    numbers.forEach(number => {
+                        if (document.activeElement === number && number.dataset.dirty === 'true') return;
+                        number.value = Number(slot[key]).toFixed(step < 1 ? 1 : 0);
+                    });
                 }
             });
         }
@@ -5184,6 +5426,7 @@
 
         document.querySelectorAll('.crop-subtab').forEach(button => button.onclick = () => cropSetView(button.dataset.cropView));
         document.getElementById('cropGoDesignBtn').onclick = () => cropSetView('design');
+        document.getElementById('cropUndoBtn').onclick = cropUndo;
         document.getElementById('cropLoadSchemeBtn').onclick = cropLoadSchemeFile;
         document.getElementById('cropSaveSchemeBtn').onclick = cropSaveSchemeFile;
         document.getElementById('cropAlignTimeBtn').onclick = cropAlignPreviewTime;
@@ -5226,6 +5469,7 @@
         document.getElementById('cropDesignVideoInput').onchange = event => {
             const file = event.target.files[0]; if (!file) return;
             const key = cropImportTargetKey || (!cropState.slots.A ? 'A' : !cropState.slots.B ? 'B' : cropState.activeSlot);
+            cropPushUndo(cropState.slots[key] ? `更换 ${key} 卡位视频` : `添加 ${key} 卡位`);
             cropState.activeSlot = key;
             const source = cropVideoSource(file);
             if (cropState.slots[key]) cropState.slots[key].source = source;
@@ -5234,10 +5478,22 @@
             cropReadSourceDuration(source, () => { cropRenderDesignStage(); cropRenderTimeline(); cropPersistSoon(); });
         };
         document.getElementById('cropApplyResolution').onclick = () => {
-            cropState.outputWidth = Math.max(64, Number(document.getElementById('cropOutputWidth').value) || 1920);
-            cropState.outputHeight = Math.max(64, Number(document.getElementById('cropOutputHeight').value) || 1080);
+            const width = Math.max(64, Number(document.getElementById('cropOutputWidth').value) || 1920);
+            const height = Math.max(64, Number(document.getElementById('cropOutputHeight').value) || 1080);
+            if (width === cropState.outputWidth && height === cropState.outputHeight) return;
+            cropPushUndo('调整输出尺寸');
+            cropState.outputWidth = width;
+            cropState.outputHeight = height;
             cropFitStages(); cropRenderDesignStage(); cropPersistSoon();
         };
+        window.addEventListener('keydown', event => {
+            if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'z') return;
+            if (activeTabName !== 'crop' || cropState.activeView !== 'design') return;
+            const activeInput = document.activeElement?.closest?.('[data-crop-number]');
+            if (activeInput?.dataset.dirty === 'true') return;
+            event.preventDefault();
+            cropUndo();
+        });
         document.getElementById('cropAddTemplate').onclick = () => cropAddCurrentTemplate(true);
         function cropBindSegment(containerId, onChange) {
             const container = document.getElementById(containerId);
@@ -5318,6 +5574,10 @@
                         maskShape: templateSlot.maskShape,
                         maskFeather: templateSlot.maskFeather,
                         maskExpansion: templateSlot.maskExpansion,
+                        maskCenterX: templateSlot.maskCenterX,
+                        maskCenterY: templateSlot.maskCenterY,
+                        maskWidth: templateSlot.maskWidth,
+                        maskHeight: templateSlot.maskHeight,
                         maskInverted: templateSlot.maskInverted,
                         audioLevel: cropState.audioLevels[key]
                     };
