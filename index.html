@@ -87,6 +87,18 @@
             background: rgba(255, 255, 255, 0.05);
             color: #f1f5f9;
         }
+        #updateCheckBtn.update-ready {
+            border-color: rgba(56, 189, 248, 0.8);
+            background: rgba(8, 47, 73, 0.92);
+            color: #e0f2fe;
+            box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.15), 0 0 14px rgba(14, 165, 233, 0.3);
+            animation: updateReadyPulse 2s ease-in-out infinite;
+        }
+        #updateCheckBtn.update-ready i { color: #38bdf8; }
+        @keyframes updateReadyPulse {
+            0%, 100% { box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.12), 0 0 10px rgba(14, 165, 233, 0.2); }
+            50% { box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 0 18px rgba(14, 165, 233, 0.42); }
+        }
         .panel { display: none; }
         .panel.active { display: block; }
 
@@ -324,9 +336,9 @@
                 <i class="fa-solid fa-rotate text-[9px]"></i>
                 <span>更新</span>
             </button>
-            <button id="topOpenConfigDirBtn" type="button" class="px-2.5 py-1 bg-slate-900 border border-slate-800 hover:border-cyan-500/50 hover:bg-cyan-950/25 text-slate-300 hover:text-cyan-200 rounded-lg text-[10px] font-bold transition whitespace-nowrap flex items-center gap-1" title="打开默认配置位置">
+            <button id="topOpenConfigDirBtn" type="button" class="px-2.5 py-1 bg-slate-900 border border-slate-800 hover:border-cyan-500/50 hover:bg-cyan-950/25 text-slate-300 hover:text-cyan-200 rounded-lg text-[10px] font-bold transition whitespace-nowrap flex items-center gap-1" title="打开配置文件所在位置">
                 <i class="fa-solid fa-folder-tree text-[9px]"></i>
-                <span>默认位置</span>
+                <span>配置位置</span>
             </button>
             <button id="topResetConfigBtn" type="button" class="px-2.5 py-1 bg-slate-900 border border-slate-800 hover:border-amber-500/50 hover:bg-amber-950/25 text-slate-300 hover:text-amber-200 rounded-lg text-[10px] font-bold transition whitespace-nowrap flex items-center gap-1" title="将当前选项卡恢复为默认配置">
                 <i class="fa-solid fa-arrow-rotate-left text-[9px]"></i>
@@ -679,9 +691,16 @@
                 <!-- 导出设计：仅调整 A/B 布局；开头素材统一在队列导出中配置 -->
                 <div id="crop-view-design" class="crop-view hidden">
                     <div class="crop-design-grid">
+                        <section id="cropDesignSlotsPanel" class="crop-side-pane px-4 py-3 border-b border-slate-800/70">
+                            <div class="flex items-center justify-between h-7 mb-2"><span class="text-[10px] font-bold text-slate-500 uppercase">视频卡位</span><span class="text-[9px] text-slate-600">画布上方 · 最多 2 个</span></div>
+                            <div id="cropDesignSlotList" class="crop-design-slot-list"></div>
+                            <button id="cropAddSlotVideo" type="button" class="mt-3 w-full h-9 border border-dashed border-blue-500/40 rounded-md text-[10px] font-bold text-blue-400 hover:bg-blue-950/30 transition"><i class="fa-solid fa-plus mr-1.5"></i>添加新视频</button>
+                            <input id="cropDesignVideoInput" type="file" accept="video/*" class="hidden">
+                        </section>
+
                         <main class="crop-stage-area min-w-0">
                             <div class="h-9 px-3 flex items-center justify-between border-b border-slate-800/60 bg-slate-950/25"><span class="text-[10px] font-bold text-slate-400"><i class="fa-solid fa-vector-square mr-1.5 text-blue-400"></i>布局画布</span><span class="flex items-center gap-2"><button id="cropUndoBtn" type="button" disabled class="h-6 px-2 rounded border border-slate-800 text-[9px] text-slate-600 opacity-45 cursor-not-allowed transition" title="撤销上一次布局调整 (Ctrl+Z)"><i class="fa-solid fa-rotate-left mr-1"></i>撤销 Ctrl+Z</button><span id="cropDesignResolution" class="text-[10px] text-slate-500 font-mono">1920 × 1080</span></span></div>
-                            <div class="crop-stage-shell"><div id="cropDesignStage" class="crop-stage"><div class="crop-stage-bg"></div><div id="cropDesignEmpty" class="absolute inset-0 flex items-center justify-center text-center text-[11px] text-slate-600"><div><i class="fa-solid fa-clapperboard text-xl mb-2 block"></i>从右侧添加视频卡位</div></div></div></div>
+                            <div class="crop-stage-shell"><div id="cropDesignStage" class="crop-stage"><div class="crop-stage-bg"></div><div id="cropDesignEmpty" class="absolute inset-0 flex items-center justify-center text-center text-[11px] text-slate-600"><div><i class="fa-solid fa-clapperboard text-xl mb-2 block"></i>从上方添加视频卡位</div></div></div></div>
                             <div class="crop-timeline px-3 py-3">
                                 <div class="flex items-center gap-2 mb-2">
                                     <button id="cropTimelinePlayBtn" type="button" class="w-7 h-7 rounded border border-slate-700 bg-slate-900 text-slate-300 hover:text-white hover:border-blue-500/50 transition" title="播放时间轴"><i class="fa-solid fa-play text-[9px]"></i></button>
@@ -703,19 +722,11 @@
                             </div>
                         </main>
 
-                        <aside class="crop-inspector crop-side-pane border-t border-slate-800/70">
-                            <section id="cropDesignSlotsPanel" class="p-4">
-                                <div class="flex items-center justify-between h-7 mb-2"><span class="text-[10px] font-bold text-slate-500 uppercase">视频卡位</span><span class="text-[9px] text-slate-600">画布下方 · 最多 2 个</span></div>
-                                <div id="cropDesignSlotList" class="crop-design-slot-list"></div>
-                                <button id="cropAddSlotVideo" type="button" class="mt-3 w-full h-9 border border-dashed border-blue-500/40 rounded-md text-[10px] font-bold text-blue-400 hover:bg-blue-950/30 transition"><i class="fa-solid fa-plus mr-1.5"></i>添加新视频</button>
-                                <input id="cropDesignVideoInput" type="file" accept="video/*" class="hidden">
-                            </section>
-                            <section id="cropDesignParametersPanel" class="px-4 pb-4 pt-3 border-t border-slate-800/70">
-                                <div class="h-7 flex items-center justify-between mb-2"><div><span class="text-[10px] font-bold text-slate-500 uppercase">卡位参数</span><span class="ml-2 text-[9px] text-slate-600">参数模块横向排列</span></div><span id="cropActiveSlotBadge" class="px-1.5 py-0.5 rounded bg-blue-950 text-blue-400 text-[9px] font-bold">A</span></div>
-                                <div id="cropInspectorFields" class="crop-inspector-fields"></div>
-                                <div class="mt-3 text-[9px] leading-relaxed text-slate-600"><span class="text-slate-400">参数值</span> 可横向拖动，单击后可完整输入；<span class="text-slate-400">Ctrl+Z</span> 撤销。蒙板中心点用于移动，四角用于缩放。</div>
-                            </section>
-                        </aside>
+                        <section id="cropDesignParametersPanel" class="crop-inspector crop-side-pane px-4 pb-4 pt-3 border-t border-slate-800/70">
+                            <div class="h-7 flex items-center justify-between mb-2"><div><span class="text-[10px] font-bold text-slate-500 uppercase">卡位参数</span><span class="ml-2 text-[9px] text-slate-600">画布下方 · 参数模块横向排列</span></div><span id="cropActiveSlotBadge" class="px-1.5 py-0.5 rounded bg-blue-950 text-blue-400 text-[9px] font-bold">A</span></div>
+                            <div id="cropInspectorFields" class="crop-inspector-fields"></div>
+                            <div class="mt-3 text-[9px] leading-relaxed text-slate-600"><span class="text-slate-400">参数值</span> 可横向拖动，单击后可完整输入；<span class="text-slate-400">Ctrl+Z</span> 撤销。蒙板中心点用于移动，四角用于缩放。</div>
+                        </section>
                     </div>
                     <div class="px-4 py-4 border-t border-slate-800/70 bg-slate-950/35">
                         <div class="flex items-center justify-between mb-2"><div><span class="text-xs font-bold text-slate-300">预渲染模板</span><span class="ml-2 text-[10px] text-slate-600">画布不会清空，可连续保存五个尺寸或布局</span></div><button id="cropAddTemplate" type="button" class="h-8 px-4 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] text-slate-200 font-bold transition"><i class="fa-solid fa-plus mr-1.5"></i>添加到方案</button></div>
@@ -1555,8 +1566,28 @@
         document.getElementById('topSaveConfigBtn').onclick = () => saveActiveTabConfig().catch(err => showErrorDialog('保存配置失败：' + err.message));
         document.getElementById('topOpenConfigDirBtn').onclick = async () => {
             if (!window.electronAPI?.openConfigDirectory) return showErrorDialog('当前运行环境不支持打开配置目录。');
-            const result = await window.electronAPI.openConfigDirectory();
-            if (!result?.success) showErrorDialog('打开默认配置位置失败：' + (result?.error || '未知错误'));
+            try {
+                let createdDefaultCount = 0;
+                if (window.electronAPI.readTabConfig) {
+                    for (const tab of ['export', 'crop', 'watermark']) {
+                        const existing = await window.electronAPI.readTabConfig(tab);
+                        if (!existing) {
+                            await saveActiveTabConfig(tab);
+                            createdDefaultCount++;
+                        }
+                    }
+                }
+                const result = await window.electronAPI.openConfigDirectory();
+                if (!result?.success) throw new Error(result?.error || '未知错误');
+                const status = document.getElementById('topSaveConfigStatus');
+                if (status) {
+                    status.innerText = createdDefaultCount ? `已生成 ${createdDefaultCount} 份默认配置` : '已打开配置位置';
+                    status.classList.remove('hidden');
+                    setTimeout(() => status.classList.add('hidden'), 2400);
+                }
+            } catch (error) {
+                showErrorDialog('打开配置位置失败：' + error.message);
+            }
         };
         document.getElementById('topResetConfigBtn').onclick = () => {
             const tab = activeTabName;
@@ -4310,6 +4341,11 @@
             const updateOverlayExitBtn = document.getElementById('updateOverlayExitBtn');
             const updateOverlayCloseBtn = document.getElementById('updateOverlayCloseBtn');
             let updateDownloadStarted = false;
+            let quietUpdateCheck = false;
+            let updateCheckInProgress = false;
+            let availableUpdateVersion = '';
+            let updatePackageReady = false;
+            const updateButtonText = updateCheckBtn?.querySelector('span');
 
             const setUpdateProgress = (percent) => {
                 const safePercent = Math.max(0, Math.min(100, Number(percent) || 0));
@@ -4327,7 +4363,6 @@
             const openUpdateOverlay = () => {
                 updateOverlay.classList.remove('hidden');
                 updateOverlay.classList.add('flex');
-                updateOverlayInstallBtn.classList.add('hidden');
             };
             const closeUpdateOverlay = () => {
                 updateOverlay.classList.add('hidden');
@@ -4340,24 +4375,59 @@
                     setUpdateProgress(0);
                 }, delay);
             };
-            const beginUpdateCheck = async () => {
+            const setUpdateButtonReady = (version, installReady = false) => {
+                availableUpdateVersion = version || availableUpdateVersion;
+                updatePackageReady = installReady;
+                updateCheckBtn.classList.add('update-ready');
+                if (updateButtonText) updateButtonText.innerText = installReady ? '安装更新' : `新版本 ${availableUpdateVersion}`;
+                updateCheckBtn.title = installReady ? `安装 TFBox ${availableUpdateVersion}` : `下载 TFBox ${availableUpdateVersion}`;
+            };
+            const clearUpdateButtonReady = () => {
+                availableUpdateVersion = '';
+                updatePackageReady = false;
+                updateCheckBtn.classList.remove('update-ready');
+                if (updateButtonText) updateButtonText.innerText = '更新';
+                updateCheckBtn.title = '检查软件更新';
+            };
+            const startUpdateDownload = () => {
+                if (updateDownloadStarted) return;
+                updateDownloadStarted = true;
+                window.electronAPI.downloadUpdate().catch(() => {
+                    updateDownloadStarted = false;
+                    showUpdateStatus('下载启动失败', 100, '更新包下载没有成功启动，请稍后再试。');
+                });
+            };
+            const beginUpdateCheck = async (quiet = false) => {
+                if (updateCheckInProgress || (quiet && (availableUpdateVersion || updatePackageReady))) return;
                 if (!window.electronAPI) {
-                    openUpdateOverlay();
-                    showUpdateStatus('更新不可用', 100, '当前环境无法连接桌面更新服务。');
+                    if (!quiet) {
+                        openUpdateOverlay();
+                        showUpdateStatus('更新不可用', 100, '当前环境无法连接桌面更新服务。');
+                    }
                     return;
                 }
+                quietUpdateCheck = quiet;
+                updateCheckInProgress = true;
                 updateDownloadStarted = false;
-                openUpdateOverlay();
+                updatePackageReady = false;
+                updateOverlayInstallBtn.classList.add('hidden');
                 updateCheckBtn.disabled = true;
                 updateCheckBtn.classList.add('opacity-60', 'cursor-wait');
-                updateOverlaySubText.innerText = '正在连接 GitHub Release';
-                showUpdateStatus('正在检查更新...', 12, '正在连接更新仓库，请稍候。');
+                if (!quiet) {
+                    openUpdateOverlay();
+                    updateOverlaySubText.innerText = '正在连接 GitHub Release';
+                    showUpdateStatus('正在检查更新...', 12, '正在连接更新仓库，请稍候。');
+                }
                 try {
                     await window.electronAPI.checkForUpdate();
                 } catch (err) {
-                    showUpdateStatus('更新检查失败', 100, '没有成功连接到更新仓库，请检查网络或发布源配置。');
-                    hideUpdateStatusSoon(5000);
+                    if (!quiet) {
+                        showUpdateStatus('更新检查失败', 100, '没有成功连接到更新仓库，请检查网络或发布源配置。');
+                        hideUpdateStatusSoon(5000);
+                    }
+                    quietUpdateCheck = false;
                 } finally {
+                    updateCheckInProgress = false;
                     setTimeout(() => {
                         updateCheckBtn.disabled = false;
                         updateCheckBtn.classList.remove('opacity-60', 'cursor-wait');
@@ -4365,7 +4435,21 @@
                 }
             };
 
-            if (updateCheckBtn) updateCheckBtn.addEventListener('click', beginUpdateCheck);
+            if (updateCheckBtn) updateCheckBtn.addEventListener('click', () => {
+                if (updatePackageReady) {
+                    openUpdateOverlay();
+                    updateOverlayInstallBtn.classList.remove('hidden');
+                    showUpdateStatus('更新已就绪', 100, '点击“重启安装”后，软件会安装新版本并重新打开。');
+                } else if (availableUpdateVersion) {
+                    quietUpdateCheck = false;
+                    openUpdateOverlay();
+                    updateOverlaySubText.innerText = `准备下载 ${availableUpdateVersion}`;
+                    showUpdateStatus('发现新版本', 35, '正在准备下载更新包。');
+                    startUpdateDownload();
+                } else {
+                    beginUpdateCheck(false);
+                }
+            });
             updateOverlayExitBtn?.addEventListener('click', closeUpdateOverlay);
             updateOverlayCloseBtn?.addEventListener('click', closeUpdateOverlay);
             updateOverlayInstallBtn?.addEventListener('click', () => window.electronAPI?.installUpdate());
@@ -4374,41 +4458,64 @@
                 window.electronAPI.onUpdateStatus((data) => {
                     switch (data.status) {
                         case 'checking':
-                            openUpdateOverlay();
-                            updateOverlaySubText.innerText = '正在连接 GitHub Release';
-                            showUpdateStatus('检查更新...', 18, '正在读取最新版本信息。');
+                            if (!quietUpdateCheck) {
+                                openUpdateOverlay();
+                                updateOverlaySubText.innerText = '正在连接 GitHub Release';
+                                showUpdateStatus('检查更新...', 18, '正在读取最新版本信息。');
+                            }
                             break;
                         case 'available':
+                            setUpdateButtonReady(data.version, false);
+                            if (quietUpdateCheck) {
+                                quietUpdateCheck = false;
+                                updateStatusBar.classList.remove('hidden');
+                                updaterEl.innerText = `发现新版本 ${data.version}`;
+                                setUpdateProgress(100);
+                                break;
+                            }
                             updateOverlaySubText.innerText = '发现新版本 ' + data.version;
                             showUpdateStatus('发现新版本', 35, '正在准备下载更新包。');
-                            if (!updateDownloadStarted) {
-                                updateDownloadStarted = true;
-                                window.electronAPI.downloadUpdate().catch(() => {
-                                    showUpdateStatus('下载启动失败', 100, '更新包下载没有成功启动，请稍后再试。');
-                                });
-                            }
+                            startUpdateDownload();
                             break;
                         case 'downloading':
                             updateOverlaySubText.innerText = '正在下载更新包';
                             showUpdateStatus('下载中', data.percent, '请保持网络连接。下载过程中可以退出该界面，下载会继续在后台进行。');
                             break;
                         case 'downloaded':
+                            quietUpdateCheck = false;
                             updateOverlaySubText.innerText = '更新包已下载完成';
-                            showUpdateStatus('更新已就绪', 100, '点击“重启安装”后，软件会关闭并替换为新版本。');
+                            showUpdateStatus('更新已就绪', 100, '点击“重启安装”后，软件会安装新版本并重新打开。');
+                            setUpdateButtonReady(data.version || availableUpdateVersion, true);
                             updateOverlayInstallBtn.classList.remove('hidden');
                             break;
                         case 'not-available':
+                            if (quietUpdateCheck) {
+                                quietUpdateCheck = false;
+                                clearUpdateButtonReady();
+                                updateStatusBar.classList.add('hidden');
+                                setUpdateProgress(0);
+                                break;
+                            }
+                            clearUpdateButtonReady();
                             updateOverlaySubText.innerText = '当前已经是最新版本';
                             showUpdateStatus('已是最新版本', 100, '没有发现可安装的新版本。');
                             hideUpdateStatusSoon(4000);
                             break;
                         case 'error':
+                            if (quietUpdateCheck) {
+                                quietUpdateCheck = false;
+                                updateStatusBar.classList.add('hidden');
+                                setUpdateProgress(0);
+                                break;
+                            }
                             updateOverlaySubText.innerText = '更新失败';
                             showUpdateStatus('更新检查失败', 100, data.message || '请检查网络或 GitHub Release 配置。');
                             hideUpdateStatusSoon(5000);
                             break;
                     }
                 });
+                setTimeout(() => beginUpdateCheck(true), 3000);
+                setInterval(() => beginUpdateCheck(true), 4 * 60 * 60 * 1000);
             }
         });
 

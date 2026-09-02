@@ -225,7 +225,7 @@ ipcMain.handle('download-update', async () => {
 });
 // 前端触发的立即重启安装
 ipcMain.handle('install-update', async () => {
-  autoUpdater.quitAndInstall();
+  autoUpdater.quitAndInstall(false, true);
 });
 
 // ==============================================
