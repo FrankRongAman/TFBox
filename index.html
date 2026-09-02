@@ -26,18 +26,18 @@
     }
     </script>
     <style>
-        :root { 
-            --primary: #3b82f6; 
+        :root {
+            --primary: #3b82f6;
             --accent: #8b5cf6;
-            --bg: #0b0f19; 
+            --bg: #0b0f19;
         }
-        body { 
-            background-color: var(--bg); 
+        body {
+            background-color: var(--bg);
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            color: #f1f5f9; 
+            color: #f1f5f9;
             overflow-x: hidden;
         }
-        
+
         /* 滚动条美化 */
         ::-webkit-scrollbar {
             width: 6px;
@@ -54,37 +54,37 @@
             background: rgba(148, 163, 184, 0.4);
         }
 
-        .glass-card { 
-            background: rgba(17, 24, 39, 0.7); 
-            backdrop-filter: blur(16px); 
-            border: 1px solid rgba(255, 255, 255, 0.06); 
+        .glass-card {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
         }
-        .drop-zone { 
-            border: 2px dashed rgba(148, 163, 184, 0.2); 
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+        .drop-zone {
+            border: 2px dashed rgba(148, 163, 184, 0.2);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        .drop-zone.drag-over { 
-            border-color: var(--primary); 
-            background: rgba(59, 130, 246, 0.1); 
+        .drop-zone.drag-over {
+            border-color: var(--primary);
+            background: rgba(59, 130, 246, 0.1);
             box-shadow: 0 0 20px rgba(59, 130, 246, 0.15);
         }
-        
-        canvas { 
-            background: #020617; 
-            max-width: 100%; 
-            height: auto; 
-            box-shadow: 0 20px 40px -15px rgba(0,0,0,0.5); 
+
+        canvas {
+            background: #020617;
+            max-width: 100%;
+            height: auto;
+            box-shadow: 0 20px 40px -15px rgba(0,0,0,0.5);
         }
-        
+
         /* 选项卡样式 */
         .tab-btn { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; user-select: none; }
-        .tab-btn.active { 
-            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); 
-            color: white; 
-            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.3); 
+        .tab-btn.active {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            color: white;
+            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.3);
         }
-        .tab-btn:not(.active):hover { 
-            background: rgba(255, 255, 255, 0.05); 
+        .tab-btn:not(.active):hover {
+            background: rgba(255, 255, 255, 0.05);
             color: #f1f5f9;
         }
         .panel { display: none; }
@@ -92,7 +92,7 @@
 
         /* 隐藏原生数字输入框箭头 */
         input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-        
+
         /* 进度条、滑动条美化 */
         input[type=range] { -webkit-appearance: none; background: #1e293b; height: 5px; border-radius: 6px; }
         input[type=range]::-webkit-slider-thumb {
@@ -113,11 +113,11 @@
         body.cursor-hidden input[type="range"] { cursor: ew-resize !important; }
         body.cursor-hidden button { cursor: pointer !important; }
         body.cursor-hidden { cursor: none !important; }
-        
-        .progress-fill { 
-            height: 100%; 
-            background: linear-gradient(90deg, #3b82f6, #8b5cf6); 
-            transition: width 0.2s linear; 
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+            transition: width 0.2s linear;
         }
         .btn-action { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
         .btn-action:hover { transform: translateY(-1px); }
@@ -133,10 +133,10 @@
         /* 经典棋盘透明背景 */
         .checkerboard-bg {
             background-color: #151d30;
-            background-image: 
-                linear-gradient(45deg, #0d1321 25%, transparent 25%), 
-                linear-gradient(-45deg, #0d1321 25%, transparent 25%), 
-                linear-gradient(45deg, transparent 75%, #0d1321 75%), 
+            background-image:
+                linear-gradient(45deg, #0d1321 25%, transparent 25%),
+                linear-gradient(-45deg, #0d1321 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #0d1321 75%),
                 linear-gradient(-45deg, transparent 75%, #0d1321 75%);
             background-size: 16px 16px;
             background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
@@ -341,7 +341,7 @@
             <button id="closeBtn" class="w-7 h-7 rounded-full border-none bg-red-950/40 text-red-400 hover:bg-red-600 hover:text-white transition flex items-center justify-center text-xs">×</button>
         </div>
     </div>
-    
+
     <!-- 主体容器 -->
     <div class="max-w-7xl mx-auto pt-14">
 
@@ -356,9 +356,9 @@
         <!-- ================= 面板 1：三版导出面板 ================= -->
         <div id="panel-export" class="panel active">
             <div class="glass-card rounded-[28px] p-6 shadow-2xl mb-8 border border-slate-800/80">
-                
+
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    
+
                     <!-- 1.1 左侧待转换视频列表栏 (4/12 width) -->
                     <div class="lg:col-span-4 bg-slate-950/40 p-5 rounded-2xl border border-slate-800/60 flex flex-col h-[520px]">
                         <div class="flex items-center justify-between mb-4">
@@ -495,13 +495,13 @@
                                     <input type="range" id="globalBlurRange" min="0" max="100" value="25" class="w-full">
                                 </div>
                             </div>
-                            
+
                             <!-- 🏷️ 视频重命名三态管理选项区 -->
                             <div class="border-t border-slate-800/60 pt-4 mt-2 space-y-3">
                                 <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
                                     <i class="fa-solid fa-file-signature text-blue-400"></i> 文件命名模式选择
                                 </span>
-                                
+
                                 <div class="flex rounded-lg bg-slate-950 p-1 border border-slate-800 text-xs font-semibold w-full">
                                     <button id="renameModeNone" class="flex-1 py-1 rounded transition text-slate-400 hover:text-white">不打开</button>
                                     <button id="renameModeAuto" class="flex-1 py-1 rounded transition bg-blue-600 text-white font-bold">自动命名</button>
@@ -625,9 +625,9 @@
                         <div class="lg:col-span-4 p-4 bg-slate-950/35">
                             <div class="text-xs font-bold text-slate-300 mb-4">队列参数</div>
                             <div class="space-y-4">
-                                <div class="rounded-md border border-sky-500/20 bg-sky-950/10 p-3">
-                                    <div class="flex items-center justify-between gap-2"><label class="text-[10px] font-bold text-sky-300">开头视频</label><span id="cropQueueIntroDuration" class="text-[9px] text-slate-600 font-mono">00:00.0</span></div>
-                                    <div id="cropQueueIntroName" class="mt-1.5 text-[9px] text-slate-500 truncate">当前方案尚未添加开头</div>
+                                 <div class="rounded-md border border-sky-500/20 bg-sky-950/10 p-3">
+                                     <div class="flex items-center justify-between gap-2"><label class="text-[10px] font-bold text-sky-300">开头视频</label><span id="cropQueueIntroDuration" class="text-[9px] text-slate-600 font-mono">00:00.0</span></div>
+                                     <div id="cropQueueIntroName" class="mt-1.5 text-[9px] text-slate-500 truncate">当前方案尚未添加开头</div>
                                      <div id="cropQueueIntroLibraryState" class="mt-1 text-[8px] text-slate-600">开头素材库 0 项</div>
                                      <label class="mt-2.5 min-h-9 px-2.5 flex items-center justify-between gap-3 rounded border border-sky-500/30 bg-sky-950/20 cursor-pointer"><span><span class="block text-[9px] font-black text-sky-200">开头交叉导出</span><span class="block text-[8px] text-slate-500">打开后执行 AB 组合 × 全部开头</span></span><input id="cropIntroCrossEnabled" type="checkbox" class="accent-sky-500"></label>
                                      <div class="grid grid-cols-3 gap-2 mt-2"><button id="cropQueueAddIntroVideo" type="button" class="h-8 rounded border border-sky-500/40 bg-sky-950/25 text-[9px] font-bold text-sky-300 hover:bg-sky-900/35 transition"><i class="fa-solid fa-file-circle-plus mr-1"></i>导入单个</button><button id="cropImportIntroLibrary" type="button" class="h-8 rounded border border-sky-500/30 text-[9px] text-sky-400 hover:bg-sky-950/30 transition"><i class="fa-solid fa-folder-open mr-1"></i>读取文件夹</button><button id="cropQueueRemoveIntroVideo" type="button" class="h-8 rounded border border-slate-800 text-[9px] text-slate-500 hover:text-red-400 hover:border-red-500/40 transition"><i class="fa-solid fa-ban mr-1"></i>不使用</button></div>
@@ -635,7 +635,7 @@
                                          <div class="flex items-center justify-between mb-2"><span class="text-[9px] font-bold text-sky-200"><i class="fa-solid fa-layer-group mr-1.5"></i>开头素材库</span><span class="text-[8px] text-slate-600">点击素材切换当前开头</span></div>
                                          <div id="cropIntroLibrary" class="grid grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1"><div class="col-span-full py-6 text-center text-[9px] text-slate-600 border border-dashed border-slate-800 rounded-md">尚未导入开头素材</div></div>
                                      </div>
-                                </div>
+                                 </div>
                                 <div class="crop-parameter-module">
                                     <div class="flex items-center justify-between gap-2 mb-2"><div><div class="text-[10px] font-black text-blue-200">卡位输出参数</div><div class="text-[8px] text-slate-500 mt-0.5">时长对齐与 A/B 音频强度</div></div><button id="cropAlignTimeBtn" type="button" class="h-9 px-3 rounded-md border border-blue-400/60 bg-blue-600 text-[9px] font-black text-white shadow-lg shadow-blue-950/40 hover:bg-blue-500 transition"><i class="fa-solid fa-clock-rotate-left mr-1.5"></i>按 A 对齐预览</button></div>
                                     <label class="text-[9px] font-bold text-slate-400 block mb-1.5">主时长对齐基准</label>
@@ -721,8 +721,8 @@
                         <div class="flex items-center justify-between mb-2"><div><span class="text-xs font-bold text-slate-300">预渲染模板</span><span class="ml-2 text-[10px] text-slate-600">画布不会清空，可连续保存五个尺寸或布局</span></div><button id="cropAddTemplate" type="button" class="h-8 px-4 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] text-slate-200 font-bold transition"><i class="fa-solid fa-plus mr-1.5"></i>添加到方案</button></div>
                         <div id="cropDesignTemplateStrip" class="crop-template-strip"><div class="text-[11px] text-slate-600 py-4">当前方案还没有模板。</div></div>
                         <div class="mt-4 pt-4 border-t border-slate-800/80 grid grid-cols-1 lg:grid-cols-[minmax(220px,1fr)_auto] gap-3 items-end">
-                            <label><span class="text-[10px] font-bold text-slate-400 block mb-1.5">方案名称</span><input id="cropSchemeName" class="crop-field h-9" placeholder="例如：双人交叉混剪方案"></label>
-                            <button id="cropSaveSchemeBtn" type="button" class="h-10 px-6 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs text-white font-black shadow-lg shadow-blue-950/40 transition flex items-center justify-center gap-2"><i class="fa-solid fa-floppy-disk"></i>保存方案为 JSON</button>
+                            <label><span class="text-[10px] font-bold text-slate-400 block mb-1.5">方案名称</span><input id="cropSchemeName" class="crop-field h-9" placeholder="例如：FB导出方案"></label>
+                            <button id="cropSaveSchemeBtn" type="button" class="h-10 px-6 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-xs text-white font-black shadow-lg shadow-blue-950/40 transition flex items-center justify-center gap-2"><i class="fa-solid fa-floppy-disk"></i>保存方案</button>
                         </div>
                         <div id="cropSchemeFileStatus" class="mt-2 text-[9px] text-slate-600 truncate">方案文件将保存到 Documents\TFBOX配置\多版导出方案</div>
                     </div>
@@ -737,10 +737,10 @@
 
         <div id="panel-watermark" class="panel">
             <div class="glass-card rounded-[28px] p-6 shadow-2xl border border-slate-800/80">
-                
+
                 <!-- UI 三栏布局 -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    
+
                     <!-- 2.1 左侧项目文件栏 (4/12 width) -->
                     <div class="lg:col-span-4 bg-slate-950/40 p-5 rounded-2xl border border-slate-800/60 flex flex-col h-[520px]">
                         <!-- 顶栏状态 -->
@@ -751,7 +751,7 @@
                                 <button id="wmClearListBtn" class="px-2 py-0.5 bg-slate-900 border border-slate-800 hover:bg-red-950/40 hover:text-red-400 text-slate-400 text-[10px] font-bold rounded transition">清空</button>
                             </div>
                         </div>
-                        
+
                         <!-- 拖放/导入多功能框 -->
                         <div id="wmDropZone" class="drop-zone rounded-xl p-4 text-center cursor-pointer bg-slate-900/20 hover:bg-slate-900/40 mb-4 flex flex-col justify-center items-center gap-1.5" style="-webkit-app-region: no-drag;">
                             <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
@@ -809,7 +809,7 @@
                             <!-- 预览画布 -->
                             <canvas id="wmPreviewCanvas" class="hidden max-h-full max-w-full rounded-lg object-contain"></canvas>
                         </div>
-                        
+
                         <!-- 简易播放进度控制器 -->
                         <div class="mt-3 flex items-center gap-3">
                             <button id="wmPlayPauseBtn" class="text-xs font-bold bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 px-3 py-1.5 rounded-lg flex items-center gap-1">
@@ -830,7 +830,7 @@
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-                        
+
                         <!-- 左：图片源选择与大小缩放 -->
                         <div class="space-y-4">
                             <div>
@@ -841,7 +841,7 @@
                                 </label>
                                 <span id="wmImgName" class="text-[10px] text-slate-500 block truncate mt-2 text-center">目前使用默认水印图</span>
                             </div>
-                            
+
                             <div class="space-y-2">
                                 <div class="flex justify-between items-center">
                                     <span class="text-xs font-bold text-slate-500 uppercase">缩放比例 (x0.1 ~ x3.0)</span>
@@ -918,12 +918,12 @@
         <!-- ================= 面板 3：金手指（鼠标指针生成器）面板 ================= -->
         <div id="panel-cursor" class="panel">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
-                
+
                 <!-- 3.1 左侧：三态指针方案管理列表 (4/12 width) -->
                 <div class="lg:col-span-4 bg-slate-950/40 p-5 rounded-[28px] border border-slate-800/60 flex flex-col h-[520px]">
                     <div class="bg-slate-900/50 p-3.5 rounded-xl border border-slate-800/60 space-y-2 mb-4">
                         <span class="block text-[11px] font-bold text-indigo-400 uppercase tracking-wider">🌟 交互预览及改名</span>
-                        <input type="text" id="cfg-name-input" oninput="updateActiveConfigName(this.value)" 
+                        <input type="text" id="cfg-name-input" oninput="updateActiveConfigName(this.value)"
                                class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 font-semibold transition"
                                placeholder="请输入方案名称">
                     </div>
@@ -989,7 +989,7 @@
                         <div id="canvas-wrapper-parent" class="w-full h-full relative flex items-center justify-center hidden">
                             <div id="canvas-wrapper" class="relative flex items-center justify-center">
                                 <canvas id="animation-canvas" class="drop-shadow-lg pointer-events-none"></canvas>
-                                
+
                                 <!-- 逻辑热点 (Hotspot) 十字准星 -->
                                 <div id="hotspot-crosshair" class="absolute w-6 h-6 flex items-center justify-center pointer-events-none transition-all duration-75">
                                     <div class="absolute w-full h-[1px] bg-red-500"></div>
@@ -1217,7 +1217,7 @@
                     <input type="file" accept="image/*,video/*" class="hidden" data-bg-input>
                 </label>
             </div>
-            
+
             <div id="bg-info" class="text-[10px] text-slate-500 truncate max-w-[200px]">当前背景: 默认模糊</div>
 
             <div class="space-y-5">
@@ -1316,12 +1316,12 @@
 
         function switchRenameMode(mode) {
             globalSettings.renameMode = mode;
-            
+
             // 按钮状态重置
             [renameModeNone, renameModeAuto, renameModeCustom].forEach(btn => {
                 btn.className = "flex-1 py-1 rounded transition text-slate-400 hover:text-white";
             });
-            
+
             // 子面板状态隐藏
             panelRenameAuto.classList.add('hidden');
             panelRenameCustom.classList.add('hidden');
@@ -1350,11 +1350,11 @@
         // 核心：计算和预览新命名的纯净工具函数
         function calculateNewFileName(originalName, versionSuffix, videoDuration = 0) {
             let baseCleanName = originalName.replace(/\.\w+$/, ""); // 移除扩展名
-            
+
             if (globalSettings.renameMode === 'none') {
                 return `${baseCleanName}-${versionSuffix}.mp4`;
             }
-            
+
             if (globalSettings.renameMode === 'auto') {
                 // 0. 固定前缀"普展-"
                 const brandPart = "普展-";
@@ -1380,7 +1380,7 @@
                 // 统一拼接。格式：普展-原文件名 + 长度追加 + 日期 + 产品名 + 比例 + 姓名
                 return `${brandPart}${baseCleanName}${lengthPart}-${datePart}${productPart}-${versionSuffix}${userPart}.mp4`;
             }
-            
+
             if (globalSettings.renameMode === 'custom') {
                 const prefix = globalSettings.filePrefix || "";
                 const suffix = globalSettings.fileSuffix || "";
@@ -1447,7 +1447,7 @@
             const container = document.getElementById(`config-${key}`);
             const temp = document.getElementById('config-template').content.cloneNode(true);
             const setting = globalSettings[key];
-            
+
             temp.querySelector('[data-label]').innerText = setting.name;
             const rx = temp.querySelector('[data-range-x]');
             const ry = temp.querySelector('[data-range-y]');
@@ -1457,32 +1457,32 @@
             const bgInfo = temp.querySelector('#bg-info');
 
             // 限制验证：对输入进行 Math.max(-1080 / -1920, Math.min(1080 / 1920, val)) 处理，支持负数
-            const syncX = (val) => { 
-                let cleanVal = Math.max(-1080, Math.min(1080, parseInt(val) || 0)); 
-                setting.offsetX = cleanVal; 
-                rx.value = cleanVal; 
-                nx.value = cleanVal; 
+            const syncX = (val) => {
+                let cleanVal = Math.max(-1080, Math.min(1080, parseInt(val) || 0));
+                setting.offsetX = cleanVal;
+                rx.value = cleanVal;
+                nx.value = cleanVal;
             };
-            const syncY = (val) => { 
-                let cleanVal = Math.max(-1920, Math.min(1920, parseInt(val) || 0)); 
-                setting.offsetY = cleanVal; 
-                ry.value = cleanVal; 
-                ny.value = cleanVal; 
+            const syncY = (val) => {
+                let cleanVal = Math.max(-1920, Math.min(1920, parseInt(val) || 0));
+                setting.offsetY = cleanVal;
+                ry.value = cleanVal;
+                ny.value = cleanVal;
             };
 
             rx.oninput = (e) => syncX(e.target.value);
             nx.oninput = (e) => syncX(e.target.value);
             nx.onchange = (e) => syncX(e.target.value); // 改变焦点后再次验证，强制规范边界值
-            
+
             ry.oninput = (e) => syncY(e.target.value);
             ny.oninput = (e) => syncY(e.target.value);
             ny.onchange = (e) => syncY(e.target.value);
-            
+
             bgIn.onchange = (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
 
-                setting.bgPath = file.path; 
+                setting.bgPath = file.path;
                 setting.fileName = file.name;
 
                 bgInfo.innerText = `当前背景: ${file.name}`;
@@ -1612,7 +1612,7 @@
             const saved = localStorage.getItem('video_converter_config_v5_rename');
             if (!saved) return false;
             const data = JSON.parse(saved);
-            
+
             // 基础配置复原
             if (data.globalBlurLevel !== undefined) {
                 syncGlobalBlur(data.globalBlurLevel);
@@ -1620,7 +1620,7 @@
             if (data.globalBgMode !== undefined) {
                 syncGlobalBgMode(data.globalBgMode);
             }
-            
+
             // 命名配置复原
             if (data.renameMode !== undefined) {
                 switchRenameMode(data.renameMode);
@@ -1646,14 +1646,14 @@
                 const s = globalSettings[key];
                 if (!s || typeof s !== 'object' || !('offsetX' in s)) return;
                 const d = data[key];
-                
+
                 // 边界与负数合法性复原
                 s.offsetX = Math.max(-1080, Math.min(1080, d.offsetX || 0));
                 s.offsetY = Math.max(-1920, Math.min(1920, d.offsetY || 0));
                 s.fileName = d.fileName || '';
                 if (d.bgType) s.bgType = d.bgType;
                 if (d.bgPath) s.bgPath = d.bgPath;
-                
+
                 s.dom.rx.value = s.offsetX;
                 s.dom.nx.value = s.offsetX;
                 s.dom.ry.value = s.offsetY;
@@ -1761,7 +1761,7 @@
                 proj.duration = tempVid.duration;
                 const dSpan = document.getElementById(`${pId}-dim`);
                 if (dSpan) dSpan.innerText = `${proj.width}x${proj.height} (${Math.round(proj.duration)}s)`;
-                
+
                 if (activeExportProject === null) {
                     selectExportProject(proj);
                 }
@@ -1775,7 +1775,7 @@
             const dom = document.getElementById(id);
             if (dom) dom.remove();
             if (proj && proj.path.startsWith('blob:')) URL.revokeObjectURL(proj.path);
-            
+
             document.getElementById('exportFilesCount').innerText = `${exportProjectList.length} 个文件`;
 
             if (exportProjectList.length === 0) {
@@ -1842,7 +1842,7 @@
             if (!activeExportProject || exportPreviewVideoEl.duration === 0) return;
             const pct = (exportPreviewVideoEl.currentTime / exportPreviewVideoEl.duration) * 100;
             exportTimeline.value = pct;
-            
+
             const formatTime = (sec) => {
                 const m = Math.floor(sec / 60).toString().padStart(2, '0');
                 const s = Math.floor(sec % 60).toString().padStart(2, '0');
@@ -1903,7 +1903,7 @@
                 ctx.save();
                 const blurValue = globalSettings.globalBlurLevel / 2;
                 ctx.filter = `blur(${blurValue}px) brightness(0.35)`;
-                
+
                 let bW, bH;
                 if (vR > tR) { bH = canvas.height; bW = bH * vR; }
                 else { bW = canvas.width; bH = bW / vR; }
@@ -1944,7 +1944,7 @@
                     { key: "v3", name: "16x9", w: 1920, h: 1080 }
                 ].map(t => {
                     const s = globalSettings[t.key];
-                    
+
                     // 通过高级核心公式来计算当前任务最终的导出文件名称
                     const finalExportName = calculateNewFileName(projectItem.name, t.name, projectItem.duration || 0);
 
@@ -2016,7 +2016,7 @@
             for (let idx = 0; idx < totalCount; idx++) {
                 const proj = exportProjectList[idx];
                 pLabel.innerText = `批量导出 (${idx + 1}/${totalCount}): ${proj.name}`;
-                
+
                 await runExportProjectTask(proj, false);
 
                 completedCount++;
@@ -2047,12 +2047,12 @@
 
         // 水印控制参数
         const wmConfig = {
-            type: 'img', 
+            type: 'img',
             imgSource: null,
             imgPath: '',
             imgName: '默认图片',
             imgScale: 1.0,
-            anchor: 'bottom-left', 
+            anchor: 'bottom-left',
             xOffset: 40,
             yOffset: 40,
             opacity: 100,
@@ -2060,8 +2060,8 @@
             bgEnable: false
         };
 
-        let wmProjectList = []; 
-        let activeWmProject = null; 
+        let wmProjectList = [];
+        let activeWmProject = null;
         let previewVideoEl = document.createElement('video');
         previewVideoEl.loop = true;
 
@@ -2106,7 +2106,7 @@
 
         function addWmProject(path, name) {
             wmFileListEmpty.classList.add('hidden');
-            
+
             const pId = 'wm-proj-' + Math.random().toString(36).substr(2, 9);
             const proj = {
                 id: pId,
@@ -2153,7 +2153,7 @@
                 proj.duration = tempVid.duration;
                 const dSpan = document.getElementById(`${pId}-dim`);
                 if (dSpan) dSpan.innerText = `${proj.width}x${proj.height} (${Math.round(proj.duration)}s)`;
-                
+
                 if (activeWmProject === null) {
                     selectWmProject(proj);
                 }
@@ -2166,7 +2166,7 @@
             const dom = document.getElementById(id);
             if(dom) dom.remove();
             if (proj && proj.path.startsWith('blob:')) URL.revokeObjectURL(proj.path);
-            
+
             wmFilesCount.innerText = `${wmProjectList.length} 个文件`;
 
             if(wmProjectList.length === 0) {
@@ -2183,7 +2183,7 @@
 
         function selectWmProject(proj) {
             activeWmProject = proj;
-            
+
             document.querySelectorAll('#wmFileList .project-item').forEach(item => {
                 item.classList.remove('active');
             });
@@ -2197,7 +2197,7 @@
             previewVideoEl.src = proj.path; previewVideoEl.preload = 'metadata'; previewVideoEl.load();
             wmPlayPauseBtn.innerHTML = "<span>▶️ 播放</span>";
             currentVideoInfo.innerText = `${proj.width}x${proj.height} | ${proj.name}`;
-            
+
             wmPreviewCanvas.width = proj.width;
             wmPreviewCanvas.height = proj.height;
         }
@@ -2218,7 +2218,7 @@
             if(!activeWmProject || previewVideoEl.duration === 0) return;
             const pct = (previewVideoEl.currentTime / previewVideoEl.duration) * 100;
             wmTimeline.value = pct;
-            
+
             const formatTime = (sec) => {
                 const m = Math.floor(sec / 60).toString().padStart(2, '0');
                 const s = Math.floor(sec % 60).toString().padStart(2, '0');
@@ -2259,8 +2259,8 @@
                     wHeight = img.height * wmConfig.imgScale;
                 }
 
-                const offsetH = wmConfig.xOffset; 
-                const offsetV = wmConfig.yOffset; 
+                const offsetH = wmConfig.xOffset;
+                const offsetV = wmConfig.yOffset;
 
                 switch (wmConfig.anchor) {
                     case 'top-left':
@@ -2460,7 +2460,7 @@
                     const tx = localDB.transaction([CONFIG_STORE, FRAME_STORE, EFFECT_STORE], 'readwrite');
                     tx.objectStore(CONFIG_STORE).delete(id);
                     tx.objectStore(EFFECT_STORE).delete(id);
-                    
+
                     const frameStore = tx.objectStore(FRAME_STORE);
                     const request = frameStore.openCursor();
                     request.onsuccess = (e) => {
@@ -2499,7 +2499,7 @@
                 return new Promise((resolve, reject) => {
                     const tx = localDB.transaction(FRAME_STORE, 'readwrite');
                     const store = tx.objectStore(FRAME_STORE);
-                    
+
                     const cursorRequest = store.openCursor();
                     cursorRequest.onsuccess = (e) => {
                         const cursor = e.target.result;
@@ -2557,8 +2557,8 @@
         const AppState = {
             configs: [],
             activeConfigId: null,
-            activeStateTab: 'Default', 
-            loadedFrames: [], 
+            activeStateTab: 'Default',
+            loadedFrames: [],
             loadedEffect: { type: 'preset', value: 'default', name: '默认圆环' } // 当前加载的点击动画特效
         };
 
@@ -2673,7 +2673,7 @@
                     URL.revokeObjectURL(video.src);
                     video.remove();
                 };
-                
+
                 // 异常保底销毁
                 setTimeout(() => {
                     if (video.parentNode) {
@@ -2826,13 +2826,13 @@
             constructor() {
                 this.canvas = document.getElementById('animation-canvas');
                 this.ctx = this.canvas.getContext('2d');
-                
+
                 this.currentFrameIdx = 0;
                 this.isPlaying = false;
                 this.lastRenderTime = 0;
                 this.animationFrameId = null;
-                
-                this.images = []; 
+
+                this.images = [];
                 this.pingpongDir = 1;
             }
 
@@ -2841,7 +2841,7 @@
                 this.images = [];
                 this.currentFrameIdx = 0;
                 this.pingpongDir = 1;
-                
+
                 const canvasContainer = document.getElementById('canvas-wrapper-parent');
                 const emptyView = document.getElementById('empty-canvas-view');
                 const loader = document.getElementById('canvas-loader');
@@ -2869,7 +2869,7 @@
                 });
 
                 await Promise.all(loadPromises);
-                
+
                 loader.classList.add('hidden');
                 emptyView.classList.add('hidden');
                 canvasContainer.classList.remove('hidden');
@@ -2911,8 +2911,8 @@
 
                     const card = document.createElement('div');
                     card.className = `relative rounded-2xl border p-4 flex flex-col justify-between transition overflow-hidden cursor-pointer ${
-                        isSelected 
-                        ? 'border-indigo-500 bg-indigo-950/10 ring-1 ring-indigo-500/30' 
+                        isSelected
+                        ? 'border-indigo-500 bg-indigo-950/10 ring-1 ring-indigo-500/30'
                         : 'border-slate-800 bg-slate-900/30 hover:border-slate-750'
                     }`;
 
@@ -2979,7 +2979,7 @@
                                     </button>
                                 </div>
                             </div>
-                            
+
                             <div class="flex items-center gap-3 py-4 bg-slate-950/30 rounded-lg px-2">
                                 <div class="w-14 h-14 bg-gray-950 border ${isSelected ? 'border-indigo-500' : 'border-gray-700'} rounded-lg shadow-lg flex items-center justify-center overflow-hidden checkerboard-bg transition shrink-0">
                                     <img src="${firstFrameUrl}" class="max-w-[85%] max-h-[85%] object-contain drop-shadow">
@@ -3007,7 +3007,7 @@
                                 </span>
                                 <span class="text-[9px] bg-indigo-950/60 text-indigo-400 px-2 py-0.5 rounded font-mono font-bold uppercase tracking-wider">Global</span>
                             </div>
-                            
+
                             <p class="text-[10px] text-slate-500 leading-relaxed">
                                 此处参数将统一作用于当前方案的所有状态。
                             </p>
@@ -3019,7 +3019,7 @@
                                         <span class="font-bold">全局播放帧率</span>
                                         <span class="font-mono text-indigo-400 font-extrabold">${activeConfig.fps} FPS</span>
                                     </div>
-                                    <input type="range" min="1" max="60" value="${activeConfig.fps}" 
+                                    <input type="range" min="1" max="60" value="${activeConfig.fps}"
                                            oninput="updateGlobalParam('fps', this.value)"
                                            class="w-full h-1 bg-slate-850 rounded appearance-none cursor-pointer accent-indigo-500">
                                 </div>
@@ -3101,7 +3101,7 @@
 
                 const containerWidth = container.clientWidth;
                 const containerHeight = container.clientHeight;
-                
+
                 const imgRatio = currentImg.naturalWidth / currentImg.naturalHeight;
                 const containerRatio = containerWidth / containerHeight;
 
@@ -3214,7 +3214,7 @@
             }));
 
             await dbService.saveFramesForConfigState(AppState.activeConfigId, stateName, framesToSave);
-            
+
             if (AppState.activeStateTab === stateName) {
                 AppState.loadedFrames = framesToSave;
                 player.loadCurrentFrames();
@@ -3229,7 +3229,7 @@
             showConfirm(`确定清空 [${stateName}] 状态下的所有序列帧吗？`, async () => {
                 if (cursorOverlay.active) stopCursorOverlay();
                 await dbService.saveFramesForConfigState(AppState.activeConfigId, stateName, []);
-                
+
                 if (AppState.activeStateTab === stateName) {
                     AppState.loadedFrames = [];
                     player.loadCurrentFrames();
@@ -3270,7 +3270,7 @@
 
             AppState.activeConfigId = AppState.configs[0].id;
             AppState.activeStateTab = 'Default';
-            
+
             renderConfigSelector();
             loadActiveConfigDetails();
         }
@@ -3285,8 +3285,8 @@
                 const isActive = cfg.id === AppState.activeConfigId;
                 const item = document.createElement('div');
                 item.className = `project-item p-3.5 rounded-2xl border cursor-pointer flex items-center justify-between transition-all duration-300 ${
-                    isActive 
-                    ? 'active bg-indigo-950/20 border-indigo-500/40 shadow-lg shadow-indigo-950/10' 
+                    isActive
+                    ? 'active bg-indigo-950/20 border-indigo-500/40 shadow-lg shadow-indigo-950/10'
                     : 'border-slate-800 bg-slate-900/10 hover:bg-slate-900/30'
                 }`;
 
@@ -3344,7 +3344,7 @@
 
             // 加载当前指针特效源
             const fxData = await dbService.getEffectForConfig(activeConfig.id);
-            
+
             // 重置选中样式
             document.querySelectorAll('.fx-preset-btn').forEach(btn => {
                 btn.className = "fx-preset-btn py-2 px-3 text-left text-xs font-semibold rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-white hover:border-slate-750 transition flex items-center justify-between";
@@ -3354,7 +3354,7 @@
             if (fxData) {
                 AppState.loadedEffect = fxData;
                 document.getElementById('fxStatusInfo').innerText = fxData.name;
-                
+
                 // 若为预设则点亮对应按钮
                 if (fxData.type === 'preset') {
                     const activeBtn = document.getElementById(`fx-preset-${fxData.value}`);
@@ -3476,7 +3476,7 @@
 
             showConfirm('确定删除此配置吗？这会同步销毁数据库中的一切动画资源。', async () => {
                 await dbService.deleteConfig(idToDelete);
-                
+
                 AppState.configs = AppState.configs.filter(c => c.id !== idToDelete);
                 AppState.activeConfigId = AppState.configs[0].id;
 
@@ -3552,7 +3552,7 @@
         const theaterCanvas = document.getElementById('theater-cursor-canvas');
         const theaterCtx = theaterCanvas.getContext('2d');
         const stopTheaterBtn = document.getElementById('stopTheaterBtn');
-        
+
         let theaterActive = false;
         let theaterLoopId = null;
 
@@ -3588,7 +3588,7 @@
                 theaterStateData[state].images = [];
                 theaterStateData[state].activeIdx = 0;
                 theaterStateData[state].lastTime = 0;
-                
+
                 document.getElementById(`th-${state === 'Default' ? 'def' : (state === 'LeftClick' ? 'l' : 'r')}-cnt`).innerText = frames.length;
 
                 if (frames.length > 0) hasAnyFrames = true;
@@ -3703,7 +3703,7 @@
             theaterOverlay.classList.remove('opacity-100', 'pointer-events-auto');
             theaterOverlay.classList.add('opacity-0', 'pointer-events-none');
             theaterCursor.classList.add('hidden');
-            
+
             theaterActive = false;
             theaterOverlay.onmousemove = null;
             theaterOverlay.onmousedown = null;
@@ -4045,7 +4045,7 @@
         function showToast(text, type = 'success') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
-            
+
             let bgClass = 'bg-gray-900 border-gray-800 text-gray-200';
             let iconClass = 'fa-circle-check text-emerald-400';
             if (type === 'error') {
@@ -4058,9 +4058,9 @@
                 <i class="fa-solid ${iconClass}"></i>
                 <span class="font-medium font-mono">${text}</span>
             `;
-            
+
             container.appendChild(toast);
-            
+
             setTimeout(() => {
                 toast.classList.remove('opacity-0', 'translate-y-2');
             }, 50);
@@ -4074,7 +4074,7 @@
         function showConfirm(text, onOk) {
             const modal = document.getElementById('confirm-modal');
             document.getElementById('confirm-modal-text').innerText = text;
-            
+
             modal.classList.remove('opacity-0', 'pointer-events-none');
             modal.querySelector('div').classList.remove('scale-95');
             modal.querySelector('div').classList.add('scale-100');
@@ -4411,7 +4411,7 @@
                 });
             }
         });
-        
+
         // ==========================================
         //         多版导出 HTML 交互原型
         // ==========================================
@@ -5229,16 +5229,16 @@
                     ${cropAeRow('旋转', cropAeInput('rotation', slot.rotation, '°'))}
                     ${cropAeRow('不透明度', cropAeInput('opacity', slot.opacity, '%'))}
                 </div>
-                <div class="crop-ae-section mt-3">
-                    <div class="crop-ae-title"><span><i class="fa-solid fa-mask-face mr-1.5"></i>蒙板</span><label class="flex items-center gap-1.5 normal-case tracking-normal"><input data-mask-enabled type="checkbox" ${slot.maskEnabled ? 'checked' : ''} class="accent-blue-500">启用</label></div>
-                    <div class="p-2.5 space-y-2.5 ${slot.maskEnabled ? '' : 'opacity-45'}">
-                        <div id="cropMaskShape" class="crop-segment"><button type="button" data-value="rect" class="${slot.maskShape === 'rect' ? 'active' : ''}">矩形</button><button type="button" data-value="ellipse" class="${slot.maskShape === 'ellipse' ? 'active' : ''}">椭圆</button></div>
+                    <div class="crop-ae-section mt-3">
+                        <div class="crop-ae-title"><span><i class="fa-solid fa-mask-face mr-1.5"></i>蒙板</span><label class="flex items-center gap-1.5 normal-case tracking-normal"><input data-mask-enabled type="checkbox" ${slot.maskEnabled ? 'checked' : ''} class="accent-blue-500">启用</label></div>
+                        <div class="p-2.5 space-y-2.5 ${slot.maskEnabled ? '' : 'opacity-45'}">
+                            <div id="cropMaskShape" class="crop-segment"><button type="button" data-value="rect" class="${slot.maskShape === 'rect' ? 'active' : ''}">矩形</button><button type="button" data-value="ellipse" class="${slot.maskShape === 'ellipse' ? 'active' : ''}">椭圆</button></div>
                             ${cropAeRow('蒙板位置', `<span class="crop-ae-values">${cropAeInput('maskCenterX', slot.maskCenterX, 'X')}${cropAeInput('maskCenterY', slot.maskCenterY, 'Y')}</span>`)}
                             ${cropAeRow('蒙板尺寸', `<span class="crop-ae-values">${cropAeInput('maskWidth', slot.maskWidth, 'W')}${cropAeInput('maskHeight', slot.maskHeight, 'H')}</span>`)}
-                        ${cropAeRow('羽化', cropAeInput('maskFeather', slot.maskFeather, 'px'))}
-                        ${cropAeRow('扩展', cropAeInput('maskExpansion', slot.maskExpansion, 'px'))}
+                            ${cropAeRow('羽化', cropAeInput('maskFeather', slot.maskFeather, 'px'))}
+                            ${cropAeRow('扩展', cropAeInput('maskExpansion', slot.maskExpansion, 'px'))}
                             <label class="h-7 px-2 flex items-center justify-between text-[9px] text-slate-400"><span>反转蒙板</span><span class="flex items-center gap-3"><button type="button" data-reset-mask class="text-[8px] text-blue-400 hover:text-blue-300">重置蒙板</button><input data-mask-inverted type="checkbox" ${slot.maskInverted ? 'checked' : ''} class="accent-blue-500"></span></label>
-                    </div>
+                        </div>
                 </div>
                 <div class="crop-ae-section mt-3">
                     <div class="crop-ae-title"><span><i class="fa-solid fa-up-down-left-right mr-1.5"></i>素材框内偏移</span></div>
