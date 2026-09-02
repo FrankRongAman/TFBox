@@ -182,7 +182,7 @@
         .crop-view { animation: crop-view-in 180ms ease-out; }
         .crop-design-grid {
             display: grid;
-            grid-template-columns: 220px minmax(420px, 1fr) 300px;
+            grid-template-columns: minmax(520px, 1fr) 320px;
             min-height: 590px;
         }
         .crop-side-pane { background: rgba(2, 6, 23, 0.38); }
@@ -291,7 +291,10 @@
         @keyframes crop-view-in { from { opacity: 0; transform: translateX(5px); } to { opacity: 1; transform: translateX(0); } }
         @keyframes crop-pop { 0% { opacity: 0; transform: scale(.96); } 100% { opacity: 1; transform: scale(1); } }
         @media (max-width: 1100px) {
-            .crop-design-grid { grid-template-columns: 190px minmax(360px, 1fr); }
+            .crop-design-grid { grid-template-columns: minmax(400px, 1fr) 280px; }
+        }
+        @media (max-width: 820px) {
+            .crop-design-grid { grid-template-columns: minmax(0, 1fr); }
             .crop-inspector { grid-column: 1 / -1; border-top: 1px solid rgba(51,65,85,.72); border-left: 0; }
         }
     </style>
@@ -665,19 +668,9 @@
                     </div>
                 </div>
 
-                <!-- 导出设计：开头视频位于时间轴起点，A/B 只是布局卡位 -->
+                <!-- 导出设计：仅调整 A/B 布局；开头素材统一在队列导出中配置 -->
                 <div id="crop-view-design" class="crop-view hidden">
                     <div class="crop-design-grid">
-                        <aside class="crop-side-pane border-r border-slate-800/70 p-3">
-                            <div class="flex items-center justify-between h-7 mb-2"><span class="text-[10px] font-bold text-slate-500 uppercase">添加开头</span><span class="text-[9px] text-slate-600">可选</span></div>
-                            <div id="cropIntroPreview" class="crop-intro-preview flex items-center justify-center text-center text-[10px] text-slate-600"><div><i class="fa-solid fa-forward-step text-lg mb-2 block"></i>尚未添加开头视频</div></div>
-                            <div class="mt-2 min-w-0"><div id="cropIntroName" class="text-[10px] text-slate-500 truncate">开头将拼接在成片最前方</div><div id="cropIntroDuration" class="mt-1 text-[9px] text-slate-700 font-mono">00:00.0</div></div>
-                            <button id="cropAddIntroVideo" type="button" class="mt-3 w-full h-9 border border-dashed border-sky-500/40 rounded-md text-[10px] font-bold text-sky-400 hover:bg-sky-950/30 transition"><i class="fa-solid fa-file-circle-plus mr-1.5"></i>导入开头视频</button>
-                            <button id="cropRemoveIntroVideo" type="button" class="hidden mt-2 w-full h-8 border border-slate-800 rounded-md text-[10px] text-slate-500 hover:text-red-400 hover:border-red-500/40 transition"><i class="fa-solid fa-trash-can mr-1.5"></i>移除开头</button>
-                            <input id="cropIntroVideoInput" type="file" accept="video/*" class="hidden">
-                            <div class="mt-4 pt-4 border-t border-slate-800/70 text-[9px] leading-relaxed text-slate-600">导入单个开头会自动加入开头素材库。A/B 卡位可以全部为空，此时可单独输出开头素材。</div>
-                        </aside>
-
                         <main class="crop-stage-area min-w-0 border-r border-slate-800/70">
                             <div class="h-9 px-3 flex items-center justify-between border-b border-slate-800/60 bg-slate-950/25"><span class="text-[10px] font-bold text-slate-400"><i class="fa-solid fa-vector-square mr-1.5 text-blue-400"></i>布局画布</span><span class="flex items-center gap-2"><button id="cropUndoBtn" type="button" disabled class="h-6 px-2 rounded border border-slate-800 text-[9px] text-slate-600 opacity-45 cursor-not-allowed transition" title="撤销上一次布局调整 (Ctrl+Z)"><i class="fa-solid fa-rotate-left mr-1"></i>撤销 Ctrl+Z</button><span id="cropDesignResolution" class="text-[10px] text-slate-500 font-mono">1920 × 1080</span></span></div>
                             <div class="crop-stage-shell"><div id="cropDesignStage" class="crop-stage"><div class="crop-stage-bg"></div><div id="cropDesignEmpty" class="absolute inset-0 flex items-center justify-center text-center text-[11px] text-slate-600"><div><i class="fa-solid fa-clapperboard text-xl mb-2 block"></i>从右侧添加视频卡位</div></div></div></div>
@@ -685,12 +678,12 @@
                                 <div class="flex items-center gap-2 mb-2">
                                     <button id="cropTimelinePlayBtn" type="button" class="w-7 h-7 rounded border border-slate-700 bg-slate-900 text-slate-300 hover:text-white hover:border-blue-500/50 transition" title="播放时间轴"><i class="fa-solid fa-play text-[9px]"></i></button>
                                     <div class="min-w-0 flex-1">
-                                        <div id="cropTimelineTrack" class="crop-timeline-track"><div id="cropTimelineIntroSegment" class="crop-timeline-segment crop-timeline-intro hidden">开头</div><div id="cropTimelineMainSegment" class="crop-timeline-segment crop-timeline-main flex-1">主布局</div><div id="cropTimelinePlayhead" class="crop-timeline-playhead"></div></div>
+                                        <div id="cropTimelineTrack" class="crop-timeline-track"><div id="cropTimelineMainSegment" class="crop-timeline-segment crop-timeline-main flex-1">卡位布局</div><div id="cropTimelinePlayhead" class="crop-timeline-playhead"></div></div>
                                         <input id="cropTimelineRange" type="range" min="0" max="10" step="0.05" value="0" class="w-full mt-2">
                                     </div>
                                     <span id="cropTimelineTime" class="w-24 text-right text-[9px] text-slate-500 font-mono">00:00.0 / 00:10.0</span>
                                 </div>
-                                <div class="flex items-center justify-between text-[9px] text-slate-700"><span>开头</span><span>主布局</span></div>
+                                <div class="flex items-center justify-between text-[9px] text-slate-700"><span>00:00</span><span>仅预览 A/B 卡位布局</span></div>
                             </div>
                             <div class="px-3 py-3 border-t border-slate-800/70 bg-slate-950/35">
                                 <div class="flex flex-wrap items-end gap-2">
@@ -728,6 +721,7 @@
                 <input id="cropLibraryInputA" type="file" accept="video/*" webkitdirectory multiple class="hidden">
                 <input id="cropLibraryInputB" type="file" accept="video/*" webkitdirectory multiple class="hidden">
                 <input id="cropIntroLibraryInput" type="file" accept="video/*" webkitdirectory multiple class="hidden">
+                <input id="cropIntroVideoInput" type="file" accept="video/*" class="hidden">
             </div>
         </div>
 
@@ -4563,7 +4557,7 @@
         }
 
         function cropPreviewIntro(context = 'queue', output = null) {
-            if (context === 'design') return cropState.intro;
+            if (context === 'design') return null;
             const previewOutput = output || cropCurrentPreviewOutput();
             return previewOutput && Object.prototype.hasOwnProperty.call(previewOutput, 'intro') ? previewOutput.intro : cropState.intro;
         }
@@ -4596,30 +4590,13 @@
         }
 
         function cropRenderIntro() {
-            const preview = document.getElementById('cropIntroPreview');
-            cropReleaseMedia(preview);
-            const remove = document.getElementById('cropRemoveIntroVideo');
             const source = cropState.intro;
-            if (!source) {
-                preview.innerHTML = '<div><i class="fa-solid fa-forward-step text-lg mb-2 block"></i>尚未添加开头视频</div>';
-                document.getElementById('cropIntroName').textContent = '开头将拼接在成片最前方';
-                document.getElementById('cropIntroDuration').textContent = '00:00.0';
-                remove.classList.add('hidden');
-            } else if (activeTabName === 'crop' && cropState.activeView === 'design') {
-                preview.innerHTML = `<video src="${source.url}" muted playsinline preload="metadata"></video>`;
-            } else preview.innerHTML = '<div><i class="fa-solid fa-circle-pause text-lg mb-2 block"></i>预览已休眠</div>';
-            if (source) {
-                document.getElementById('cropIntroName').textContent = source.name || '开头视频';
-                document.getElementById('cropIntroDuration').textContent = cropFormatTimelineTime(source.duration);
-                remove.classList.remove('hidden');
-            }
             document.getElementById('cropQueueIntroName').textContent = source?.name || '当前未选择开头；可仅导出开头素材';
             document.getElementById('cropQueueIntroDuration').textContent = cropFormatTimelineTime(source?.duration);
             document.getElementById('cropQueueIntroLibraryState').textContent = `开头素材库 ${cropState.introLibrary.length} 项${cropState.introCrossEnabled ? ' · 已开启交叉' : ' · 使用选中项'}`;
             document.getElementById('cropIntroCrossEnabled').checked = cropState.introCrossEnabled;
             document.getElementById('cropQueueRemoveIntroVideo').disabled = !source;
             document.getElementById('cropQueueRemoveIntroVideo').classList.toggle('opacity-40', !source);
-            cropRenderTimeline('design');
             cropRenderTimeline('queue');
         }
 
@@ -4634,11 +4611,13 @@
             const safeTotal = Math.max(total, 0.1);
             cropState[meta.timeKey] = Math.min(cropState[meta.timeKey], total || 0);
             range.max = safeTotal; range.value = cropState[meta.timeKey];
-            introSegment.classList.toggle('hidden', !introSource);
-            introSegment.style.flexGrow = String(Math.max(intro, introSource ? 0.5 : 0));
-            introSegment.textContent = `开头 ${cropFormatTimelineTime(intro)}`;
+            if (introSegment) {
+                introSegment.classList.toggle('hidden', !introSource);
+                introSegment.style.flexGrow = String(Math.max(intro, introSource ? 0.5 : 0));
+                introSegment.textContent = `开头 ${cropFormatTimelineTime(intro)}`;
+            }
             mainSegment.style.flexGrow = String(Math.max(main, 0.5));
-            mainSegment.textContent = `主布局 ${cropFormatTimelineTime(main)}`;
+            mainSegment.textContent = `${context === 'design' ? '卡位布局' : '主布局'} ${cropFormatTimelineTime(main)}`;
             playhead.style.left = `${total > 0 ? cropState[meta.timeKey] / total * 100 : 0}%`;
             document.getElementById(`${meta.prefix}Time`).textContent = `${cropFormatTimelineTime(cropState[meta.timeKey])} / ${cropFormatTimelineTime(total)}`;
             playButton.disabled = total <= 0;
@@ -4658,7 +4637,6 @@
             const meta = cropTimelineMeta(context);
             const stage = document.getElementById(meta.stageId);
             const introVideos = Array.from(stage.querySelectorAll('.crop-intro-stage-layer'));
-            if (context === 'design') introVideos.push(...document.querySelectorAll('#cropIntroPreview video'));
             return {
                 stage,
                 introVideos,
@@ -5057,11 +5035,6 @@
             const hasSlots = cropSlotKeys.some(key => cropState.slots[key]);
             document.getElementById('cropDesignEmpty').classList.toggle('hidden', hasSlots);
             cropSlotKeys.forEach(key => { const slot = cropState.slots[key]; if (slot) stage.appendChild(cropCreateLayer(slot, slot.source, true)); });
-            if (cropState.intro?.url) {
-                const intro = document.createElement('video');
-                intro.className = 'crop-intro-stage-layer'; intro.src = cropState.intro.url; intro.muted = false; intro.volume = 1; intro.playsInline = true; intro.preload = 'metadata';
-                stage.appendChild(intro);
-            }
             document.getElementById('cropDesignResolution').textContent = `${cropState.outputWidth} × ${cropState.outputHeight}`;
             cropSeekTimeline(cropState.timelineTime);
         }
@@ -5310,10 +5283,10 @@
         }
 
         function cropSelectIntro(source) {
-            cropSetTimelinePlaying(false, 'design'); cropSetTimelinePlaying(false, 'queue');
+            cropSetTimelinePlaying(false, 'queue');
             cropState.intro = source || null;
-            cropState.timelineTime = 0; cropState.queueTimelineTime = 0;
-            cropRenderIntro(); cropRenderIntroLibrary(); cropGenerateOutputs(); cropRenderDesignStage(); cropRenderQueueStage(); cropPersistSoon();
+            cropState.queueTimelineTime = 0;
+            cropRenderIntro(); cropRenderIntroLibrary(); cropGenerateOutputs(); cropRenderQueueStage(); cropPersistSoon();
         }
 
         function cropRenderIntroLibrary() {
@@ -5338,7 +5311,7 @@
             cropState.introLibrary = videos.map((file, index) => ({ id: `intro-${Date.now()}-${index}`, ...cropVideoSource(file) }));
             cropState.intro = cropState.introLibrary[0] || null;
             cropState.introLibrary.forEach(item => cropReadSourceDuration(item, () => { cropRenderIntro(); cropRenderIntroLibrary(); cropRenderTimeline('queue'); cropPersistSoon(); }));
-            cropState.timelineTime = 0; cropState.queueTimelineTime = 0;
+            cropState.queueTimelineTime = 0;
             cropRenderAll(); cropPersistSoon();
         }
 
@@ -5430,7 +5403,6 @@
 
         function cropAddCurrentTemplate(showNotice = true) {
             if (cropState.templates.length >= 5) { showToast('最多只能保存 5 个裁剪模板', 'error'); return false; }
-            if (!cropSlotKeys.some(key => cropState.slots[key]) && !cropState.intro && !cropState.introLibrary.length) { showToast('请先添加至少一个视频卡位或开头素材', 'error'); return false; }
             const schemeName = document.getElementById('cropSchemeName').value.trim() || '裁剪方案';
             const name = `${schemeName} · 模板 ${cropState.templates.length + 1}`;
             const template = { id: `tpl-${Date.now()}`, name, outputWidth: cropState.outputWidth, outputHeight: cropState.outputHeight, slots: Object.fromEntries(cropSlotKeys.map(key => [key, cropState.slots[key] ? { ...cropState.slots[key], source: { ...cropState.slots[key].source } } : null])) };
@@ -5503,23 +5475,21 @@
         document.getElementById('cropLoadSchemeBtn').onclick = cropLoadSchemeFile;
         document.getElementById('cropSaveSchemeBtn').onclick = cropSaveSchemeFile;
         document.getElementById('cropAlignTimeBtn').onclick = cropAlignPreviewTime;
-        document.getElementById('cropAddIntroVideo').onclick = () => document.getElementById('cropIntroVideoInput').click();
         document.getElementById('cropQueueAddIntroVideo').onclick = () => document.getElementById('cropIntroVideoInput').click();
         document.getElementById('cropIntroVideoInput').onchange = event => {
             const file = event.target.files[0]; if (!file) return;
-            cropSetTimelinePlaying(false, 'design'); cropSetTimelinePlaying(false, 'queue');
+            cropSetTimelinePlaying(false, 'queue');
             const source = { id: `intro-${Date.now()}`, ...cropVideoSource(file) };
             cropState.introLibrary.push(source);
             cropState.intro = source;
-            cropState.timelineTime = 0; cropState.queueTimelineTime = 0;
-            cropRenderIntro(); cropRenderIntroLibrary(); cropGenerateOutputs(); cropRenderDesignStage(); cropRenderQueueStage(); cropPersistSoon();
-            cropReadSourceDuration(source, () => { cropRenderIntro(); cropRenderIntroLibrary(); cropRenderDesignStage(); cropRenderQueueStage(); cropPersistSoon(); });
+            cropState.queueTimelineTime = 0;
+            cropRenderIntro(); cropRenderIntroLibrary(); cropGenerateOutputs(); cropRenderQueueStage(); cropPersistSoon();
+            cropReadSourceDuration(source, () => { cropRenderIntro(); cropRenderIntroLibrary(); cropRenderQueueStage(); cropPersistSoon(); });
             event.target.value = '';
         };
         function cropRemoveIntroVideo() {
             cropSelectIntro(null);
         }
-        document.getElementById('cropRemoveIntroVideo').onclick = cropRemoveIntroVideo;
         document.getElementById('cropQueueRemoveIntroVideo').onclick = cropRemoveIntroVideo;
         document.getElementById('cropTimelinePlayBtn').onclick = () => {
             const { total } = cropTimelineDurations('design');
