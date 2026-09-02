@@ -1,6 +1,6 @@
 {
   "name": "teewee-factory-box",
-  "version": "1.1.12",
+  "version": "1.1.13",
   "description": "TeeWee Factory BOX —— 视频工作站（三版导出 + 多版导出 + 智能水印 + 金手指指针）",
   "main": "main.js",
   "private": true,
