@@ -26,8 +26,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   readTempConfig: () => ipcRenderer.invoke('read-temp-config'),
   writeTempConfig: (data) => ipcRenderer.invoke('write-temp-config', data),
   getConfigDirectory: () => ipcRenderer.invoke('get-config-directory'),
+  openConfigDirectory: () => ipcRenderer.invoke('open-config-directory'),
   readTabConfig: (tab) => ipcRenderer.invoke('read-tab-config', tab),
   writeTabConfig: (tab, data) => ipcRenderer.invoke('write-tab-config', tab, data),
+  resetTabConfig: (tab) => ipcRenderer.invoke('reset-tab-config', tab),
   saveCropScheme: (payload) => ipcRenderer.invoke('save-crop-scheme', payload),
   loadCropScheme: () => ipcRenderer.invoke('load-crop-scheme'),
   // 水印视频导出

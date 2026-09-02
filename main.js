@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, globalShortcut } = require('electron')
+const { app, BrowserWindow, ipcMain, dialog, globalShortcut, shell } = require('electron')
 const path = require('path')
 const ffmpeg = require('fluent-ffmpeg')
 const fs = require('fs')
@@ -67,14 +67,45 @@ function safeSend(channel, data) {
   }
 }
 
-// 临时运行配置仍放在 Electron userData；用户手动保存的选项卡配置放在文档目录。
+// 临时运行配置仍放在 Electron userData；用户可见配置统一使用中文目录和文件名。
 const CONFIG_PATH = path.join(app.getPath('userData'), 'config.json')
-const CONFIG_DIR = path.join(app.getPath('documents'), 'TFBOX_Config')
-const CROP_SCHEME_DIR = path.join(CONFIG_DIR, 'crop-schemes')
+const CONFIG_DIR = path.join(app.getPath('documents'), 'TFBOX配置')
+const TAB_CONFIG_DIR = path.join(CONFIG_DIR, '选项卡配置')
+const CROP_SCHEME_DIR = path.join(CONFIG_DIR, '多版导出方案')
+const LEGACY_CONFIG_DIR = path.join(app.getPath('documents'), 'TFBOX_Config')
+const LEGACY_CROP_SCHEME_DIR = path.join(LEGACY_CONFIG_DIR, 'crop-schemes')
+const CONFIG_MIGRATION_MARKER = path.join(CONFIG_DIR, '旧版配置迁移记录.json')
+const TAB_CONFIG_NAMES = Object.freeze({
+  export: '三版导出.json',
+  crop: '多版导出.json',
+  watermark: '智能水印.json',
+  cursor: '金手指.json'
+})
+
+function ensureConfigLayout() {
+  fs.mkdirSync(TAB_CONFIG_DIR, { recursive: true })
+  fs.mkdirSync(CROP_SCHEME_DIR, { recursive: true })
+  if (fs.existsSync(CONFIG_MIGRATION_MARKER)) return
+
+  for (const [tab, fileName] of Object.entries(TAB_CONFIG_NAMES)) {
+    const source = path.join(LEGACY_CONFIG_DIR, `${tab}.json`)
+    const target = path.join(TAB_CONFIG_DIR, fileName)
+    if (fs.existsSync(source) && !fs.existsSync(target)) fs.copyFileSync(source, target)
+  }
+  if (fs.existsSync(LEGACY_CROP_SCHEME_DIR)) {
+    for (const entry of fs.readdirSync(LEGACY_CROP_SCHEME_DIR, { withFileTypes: true })) {
+      if (!entry.isFile() || path.extname(entry.name).toLowerCase() !== '.json') continue
+      const source = path.join(LEGACY_CROP_SCHEME_DIR, entry.name)
+      const target = path.join(CROP_SCHEME_DIR, entry.name)
+      if (!fs.existsSync(target)) fs.copyFileSync(source, target)
+    }
+  }
+  fs.writeFileSync(CONFIG_MIGRATION_MARKER, JSON.stringify({ migratedAt: new Date().toISOString(), source: LEGACY_CONFIG_DIR }, null, 2), 'utf-8')
+}
 
 function getTabConfigPath(tab) {
   const safeTab = String(tab || 'export').replace(/[^a-zA-Z0-9_-]/g, '_')
-  return path.join(CONFIG_DIR, `${safeTab}.json`)
+  return path.join(TAB_CONFIG_DIR, TAB_CONFIG_NAMES[safeTab] || `${safeTab}.json`)
 }
 
 function readConfig() {
@@ -313,10 +344,23 @@ ipcMain.handle('write-temp-config', async (event, data) => {
   return true;
 });
 
-// 用户手动保存的配置：每个选项卡一个 JSON 文件，位于“文档/TFBOX_Config”。
-ipcMain.handle('get-config-directory', async () => CONFIG_DIR);
+// 用户手动保存的配置：每个选项卡一个 JSON 文件，位于“文档/TFBOX配置/选项卡配置”。
+ipcMain.handle('get-config-directory', async () => {
+  ensureConfigLayout()
+  return CONFIG_DIR
+});
+ipcMain.handle('open-config-directory', async () => {
+  try {
+    ensureConfigLayout()
+    const error = await shell.openPath(CONFIG_DIR)
+    return error ? { success: false, error } : { success: true, path: CONFIG_DIR }
+  } catch (error) {
+    return { success: false, error: error.message }
+  }
+});
 ipcMain.handle('read-tab-config', async (event, tab) => {
   try {
+    ensureConfigLayout()
     const configPath = getTabConfigPath(tab);
     if (!fs.existsSync(configPath)) return null;
     return JSON.parse(fs.readFileSync(configPath, 'utf-8'));
@@ -326,17 +370,28 @@ ipcMain.handle('read-tab-config', async (event, tab) => {
 });
 ipcMain.handle('write-tab-config', async (event, tab, data) => {
   try {
-    fs.mkdirSync(CONFIG_DIR, { recursive: true });
+    ensureConfigLayout()
     fs.writeFileSync(getTabConfigPath(tab), JSON.stringify(data || {}, null, 2), 'utf-8');
     return { success: true, path: getTabConfigPath(tab) };
   } catch (error) {
     return { success: false, error: error.message };
   }
 });
+ipcMain.handle('reset-tab-config', async (event, tab) => {
+  try {
+    ensureConfigLayout()
+    const configPath = getTabConfigPath(tab)
+    if (fs.existsSync(configPath)) fs.unlinkSync(configPath)
+    return { success: true, path: configPath }
+  } catch (error) {
+    return { success: false, error: error.message }
+  }
+});
 
-// 多版导出方案：独立 JSON 文件，保存到“文档/TFBOX_Config/crop-schemes”。
+// 多版导出方案：独立 JSON 文件，保存到“文档/TFBOX配置/多版导出方案”。
 ipcMain.handle('save-crop-scheme', async (event, payload) => {
   try {
+    ensureConfigLayout()
     const rawName = String(payload?.name || '').trim()
     const safeName = rawName
       .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
@@ -360,7 +415,7 @@ ipcMain.handle('save-crop-scheme', async (event, payload) => {
 
 ipcMain.handle('load-crop-scheme', async () => {
   try {
-    fs.mkdirSync(CROP_SCHEME_DIR, { recursive: true })
+    ensureConfigLayout()
     const result = await dialog.showOpenDialog({
       title: '读取多版导出方案',
       defaultPath: CROP_SCHEME_DIR,
