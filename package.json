@@ -30,8 +30,7 @@
     "win": {
       "icon": "resource/TFBOX.ico",
       "target": [
-        "nsis",
-        "portable"
+        "nsis"
       ],
       "signAndEditExecutable": false,
       "artifactName": "${productName}_v${version}.${ext}"
@@ -40,9 +39,6 @@
       "artifactName": "${productName}_v${version}_setup.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
-    },
-    "portable": {
-      "artifactName": "${productName}_v${version}_portable.${ext}"
     },
     "extraResources": [
       {

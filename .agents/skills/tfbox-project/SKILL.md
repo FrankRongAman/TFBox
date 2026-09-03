@@ -111,7 +111,7 @@ Before producing any release:
 
 1. Read the current version and build targets from `package.json`.
 2. Bump the version for every new release; do not silently overwrite an existing release version.
-3. Confirm whether the user wants portable only or both portable and NSIS. The current package configuration is the source of truth, not old conversation history.
+3. Build and publish NSIS setup only by default. Do not produce a portable target unless the user explicitly asks to restore it.
 4. Build and test locally before publishing.
 5. Confirm artifact names include product name, version, and target type.
 6. Publish only with explicit authorization. Never put a GitHub token in source, commands shown to the user, logs, or committed files.
