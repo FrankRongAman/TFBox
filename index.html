@@ -326,6 +326,7 @@
         </div>
         <!-- 右侧：更新状态 + 窗口按钮 -->
         <div style="-webkit-app-region: no-drag; display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+            <span id="currentVersionLabel" class="px-2 py-1 rounded bg-slate-950 border border-slate-800 text-[9px] text-slate-500 font-bold whitespace-nowrap" title="当前安装版本">当前版本 --</span>
             <div id="updateStatusBar" class="hidden min-w-[160px] px-2 py-1 rounded-lg bg-blue-950/40 border border-blue-800/40">
                 <div id="updateStatusIndicator" class="text-[10px] text-blue-400 font-bold whitespace-nowrap">检查更新...</div>
                 <div class="mt-1 h-1 bg-slate-950/80 rounded-full overflow-hidden">
@@ -4331,6 +4332,7 @@
             const updaterEl = document.getElementById('updateStatusIndicator');
             const updateStatusFill = document.getElementById('updateStatusFill');
             const updateCheckBtn = document.getElementById('updateCheckBtn');
+            const currentVersionLabel = document.getElementById('currentVersionLabel');
             const updateOverlay = document.getElementById('updateOverlay');
             const updateOverlayStatus = document.getElementById('updateOverlayStatus');
             const updateOverlaySubText = document.getElementById('updateOverlaySubText');
@@ -4346,6 +4348,14 @@
             let availableUpdateVersion = '';
             let updatePackageReady = false;
             const updateButtonText = updateCheckBtn?.querySelector('span');
+
+            if (window.electronAPI?.getAppVersion) {
+                window.electronAPI.getAppVersion().then((version) => {
+                    if (!currentVersionLabel || !version) return;
+                    currentVersionLabel.innerText = `当前 v${version}`;
+                    currentVersionLabel.title = `当前安装版本：TFBox ${version}`;
+                }).catch(() => {});
+            }
 
             const setUpdateProgress = (percent) => {
                 const safePercent = Math.max(0, Math.min(100, Number(percent) || 0));

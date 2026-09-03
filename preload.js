@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   closeWindow: () => ipcRenderer.send('close-window'),
   onAppShutdown: (callback) => ipcRenderer.on('app-shutdown', () => callback()),
   // 自动更新
+  getAppVersion: () => ipcRenderer.invoke('get-app-version'),
   onUpdateStatus: (callback) => ipcRenderer.on('update-status', (_, data) => callback(data)),
   checkForUpdate: () => ipcRenderer.invoke('check-for-update'),
   downloadUpdate: () => ipcRenderer.invoke('download-update'),

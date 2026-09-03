@@ -215,6 +215,8 @@ autoUpdater.on('error', (err) => {
   safeSend('update-status', { status: 'error', message: err.message });
 });
 
+// 前端读取当前安装版本
+ipcMain.handle('get-app-version', () => app.getVersion());
 // 前端触发的检查更新
 ipcMain.handle('check-for-update', async () => {
   return autoUpdater.checkForUpdates();
